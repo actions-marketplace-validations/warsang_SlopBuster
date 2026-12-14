@@ -101,7 +101,10 @@ rationale and the fix.
 | Hygiene | SB301, SB601–SB604 | any inline suppression, editor artifacts, `.env`, whitespace noise, a literal credential |
 | Invariants | SB701 | a fact that has one declared owner and copies that disagree with it |
 
-See [docs/rules.md](docs/rules.md).
+See [docs/rules.md](docs/rules.md). Those rules read six languages out of the box — TypeScript,
+JavaScript, Python, Go, Rust and shell — and any other language you declare under `dialects`, so `.java`
+or `.rb` can be scanned with the comment, duplication and hygiene rules. A tree that cannot be scanned
+fails rather than scoring 100. See [docs/languages.md](docs/languages.md).
 
 ## What it found on a real repository
 
@@ -228,6 +231,10 @@ Written down from the run above, so you can calibrate before you trust a number:
   about the checkout than about the code.
 - **`slopbuster doctor` distinguishes `ready` from `marker`.** `marker` means the tool's config file
   exists but its binary does not: that gate will skip, and every report lists it under **Not checked**.
+- **The built-in rules read six languages.** TypeScript, JavaScript, Python, Go, Rust and shell. Any
+  other language is a blind spot unless you declare it under `dialects`; a tree where nothing is readable
+  is a hard error, and partial coverage is listed under **Not checked**. See
+  [docs/languages.md](docs/languages.md).
 - **A finding is not a defect.** Everything above is a shape, judged against the surrounding code by a
   human or an agent. Treat the report as a list of places to look, never as a list of bugs.
 
@@ -251,6 +258,7 @@ type stripping. A repository that installs SlopBuster installs zero transitive p
 | --- | --- |
 | [docs/principles.md](docs/principles.md) | the thirteen rules the design follows, and where each came from |
 | [docs/rules.md](docs/rules.md) | every rule, its rationale, its options, and what is not checked |
+| [docs/languages.md](docs/languages.md) | which languages are read, how to declare another, and what a blind spot does |
 | [docs/scoring.md](docs/scoring.md) | the exact arithmetic behind the score and the verdict |
 | [docs/gates.md](docs/gates.md) | adapters, parse modes, artifact sources and floors |
 | [docs/assurance.md](docs/assurance.md) | the six deep lanes, and what each needs from an agent |

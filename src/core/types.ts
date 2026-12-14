@@ -1,5 +1,7 @@
 export type Language = 'ts' | 'js' | 'py' | 'go' | 'rs' | 'sh' | 'md' | 'json' | 'other';
 
+export type Dialect = 'c-like' | 'python' | 'hash' | 'prose' | 'none';
+
 export type Severity = 'error' | 'warning' | 'info';
 
 export type Status = 'pass' | 'fail' | 'warn' | 'skip' | 'error';
@@ -35,6 +37,7 @@ export interface SourceFile {
   readonly path: string;
   readonly abs: string;
   readonly language: Language;
+  readonly dialect: Dialect;
   readonly inScope: boolean;
   readonly isTest: boolean;
   readonly isDoc: boolean;
@@ -276,6 +279,7 @@ export interface UserConfig {
   readonly tests?: readonly string[] | undefined;
   readonly docs?: readonly string[] | undefined;
   readonly ignore?: readonly string[] | undefined;
+  readonly dialects?: Readonly<Record<string, Dialect>> | undefined;
   readonly scopes?: readonly ScopeConfig[] | undefined;
   readonly rules?: Readonly<Record<string, RuleUserConfig>> | undefined;
   readonly gates?: Readonly<Record<string, GateConfig>> | undefined;
@@ -306,6 +310,7 @@ export interface ResolvedConfig {
   readonly tests: readonly string[];
   readonly docs: readonly string[];
   readonly ignore: readonly string[];
+  readonly dialects: Readonly<Record<string, Dialect>>;
   readonly scopes: readonly ScopeConfig[];
   readonly rules: Readonly<Record<string, RuleUserConfig>>;
   readonly gates: Readonly<Record<string, GateConfig>>;

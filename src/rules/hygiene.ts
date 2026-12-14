@@ -1,5 +1,6 @@
 import { defineRule, finding } from '../core/registry.ts';
 import type { Finding } from '../core/types.ts';
+import { isCodeDialect } from '../core/dialects.ts';
 import { codeFiles, makeLocator, normalizeWhitespace, sourceFiles } from './helpers.ts';
 
 const SUPPRESSION_PATTERNS: readonly { readonly pattern: RegExp; readonly label: string }[] = [
@@ -198,7 +199,11 @@ defineRule({
     if (rule === undefined) return [];
     const output: Finding[] = [];
     for (const file of ctx.files) {
-      if (file.language === 'other' && !/\.(env|ini|toml|yml|yaml|properties|txt)$/i.test(file.path)) continue;
+      const readable =
+        file.language !== 'other' ||
+        isCodeDialect(file.dialect) ||
+        /\.(env|ini|toml|yml|yaml|properties|txt)$/i.test(file.path);
+      if (!readable) continue;
       const text = ctx.read(file);
       const locator = makeLocator(text);
       for (const pattern of CREDENTIAL_PATTERNS) {

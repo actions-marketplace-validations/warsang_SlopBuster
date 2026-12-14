@@ -81,8 +81,6 @@ const LANGUAGE_BY_EXTENSION = new Map<string, Language>([
   ['.jsonc', 'json'],
 ]);
 
-export const CODE_LANGUAGES: ReadonlySet<Language> = new Set<Language>(['ts', 'js', 'py', 'go', 'rs', 'sh']);
-
 export function languageOf(path: string): Language {
   const dot = path.lastIndexOf('.');
   if (dot === -1) return 'other';

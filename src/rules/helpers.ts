@@ -1,16 +1,20 @@
 import type { RuleContext, ScanComment, SourceFile } from '../core/types.ts';
-import { CODE_LANGUAGES } from '../core/walk.ts';
+import { isCodeDialect } from '../core/dialects.ts';
+
+function scannable(file: SourceFile): boolean {
+  return file.inScope && isCodeDialect(file.dialect);
+}
 
 export function codeFiles(ctx: RuleContext): readonly SourceFile[] {
-  return ctx.files.filter((file) => file.inScope && CODE_LANGUAGES.has(file.language));
+  return ctx.files.filter(scannable);
 }
 
 export function sourceFiles(ctx: RuleContext): readonly SourceFile[] {
-  return ctx.files.filter((file) => file.inScope && CODE_LANGUAGES.has(file.language) && !file.isTest);
+  return ctx.files.filter((file) => scannable(file) && !file.isTest);
 }
 
 export function testFiles(ctx: RuleContext): readonly SourceFile[] {
-  return ctx.files.filter((file) => file.inScope && CODE_LANGUAGES.has(file.language) && file.isTest);
+  return ctx.files.filter((file) => scannable(file) && file.isTest);
 }
 
 export function makeLocator(text: string): (index: number) => number {

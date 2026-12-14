@@ -10,6 +10,7 @@ import {
 } from '../core/registry.ts';
 import { effectiveBudget, ruleScore, weightedMean } from '../core/score.ts';
 import { isExempt, exemptionKeyOf, fileKeyOf } from '../core/baseline.ts';
+import { blindSpotNote, coverageOf } from '../core/coverage.ts';
 
 export const NATIVE_GATE_ID = 'slop';
 
@@ -66,18 +67,26 @@ function runRules(ctx: RunContext): GateOutcome {
   const score = weightedMean(parts.map((part) => ({ score: part.score, weight: part.weight })));
   const errors = findings.filter((finding) => finding.severity === 'error').length;
   const status = errors > 0 ? 'fail' : findings.length > 0 ? 'warn' : 'pass';
+  const coverage = coverageOf(ctx.files);
+  const metrics = {
+    rules: parts.length,
+    findings: findings.length,
+    errors,
+    sourceLines,
+    scannableFiles: coverage.scannable,
+    unscannedCodeFiles: coverage.unscannable,
+    unscannedExtensions: coverage.extensions.join(', '),
+  };
+  if (coverage.scannable === 0 && coverage.unscannable > 0) {
+    return { status: 'error', score: 0, findings, parts, metrics, note: blindSpotNote(coverage) };
+  }
   return {
     status,
     score,
     findings,
     parts,
     exemptionHits: ctx.baseline === null ? [] : [...exemptionHits],
-    metrics: {
-      rules: parts.length,
-      findings: findings.length,
-      errors,
-      sourceLines,
-    },
+    metrics,
   };
 }
 

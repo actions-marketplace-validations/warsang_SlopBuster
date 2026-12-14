@@ -1,6 +1,6 @@
-import type { ImportedScan, Language, ScanComment, ScanSegment } from './types.ts';
+import type { Dialect, ImportedScan, Language, ScanComment, ScanSegment } from './types.ts';
+import { dialectOf, isCodeDialect } from './dialects.ts';
 
-const C_LIKE: ReadonlySet<Language> = new Set<Language>(['ts', 'js', 'go', 'rs']);
 const REGEX_LANGUAGES: ReadonlySet<Language> = new Set<Language>(['ts', 'js']);
 
 const REGEX_PREFIX_CHARS = new Set([
@@ -155,8 +155,12 @@ function consumeRegex(state: ScanState, index: number): number {
   return -1;
 }
 
-export function scanSource(text: string, language: Language): ImportedScan {
-  if (language === 'md' || language === 'other') {
+export function scanSource(
+  text: string,
+  language: Language,
+  dialect: Dialect = dialectOf(language),
+): ImportedScan {
+  if (!isCodeDialect(dialect)) {
     return { text, masked: text, comments: [], strings: [] };
   }
   const state: ScanState = {
@@ -167,9 +171,9 @@ export function scanSource(text: string, language: Language): ImportedScan {
     comments: [],
     strings: [],
   };
-  const cLike = C_LIKE.has(language);
-  const python = language === 'py';
-  const shell = language === 'sh';
+  const cLike = dialect === 'c-like';
+  const python = dialect === 'python';
+  const shell = dialect === 'hash';
   const regexLanguage = REGEX_LANGUAGES.has(language);
   let index = 0;
   while (index < state.length) {

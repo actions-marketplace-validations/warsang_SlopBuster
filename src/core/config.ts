@@ -5,6 +5,7 @@ import { ConfigError } from './errors.ts';
 import { parseAssuranceLanes } from './assurance.ts';
 import type {
   AdapterSpec,
+  Dialect,
   GateConfig,
   InvariantConfig,
   RuleUserConfig,
@@ -14,6 +15,7 @@ import type {
   UserConfig,
 } from './types.ts';
 import { DEFAULT_IGNORE } from './walk.ts';
+import { CONFIGURABLE_DIALECTS, sourcesWithDialects } from './dialects.ts';
 import { presetAdapters } from './adapters.ts';
 import { CONFIG_FILENAME } from './literals.ts';
 
@@ -65,6 +67,7 @@ const TOP_LEVEL_KEYS: readonly string[] = [
   'tests',
   'docs',
   'ignore',
+  'dialects',
   'scopes',
   'rules',
   'gates',
@@ -409,6 +412,28 @@ function parseInvariants(value: unknown): readonly InvariantConfig[] {
   });
 }
 
+function parseDialects(value: unknown): Readonly<Record<string, Dialect>> {
+  if (value === undefined) return {};
+  const entry = assertObject(value, 'dialects');
+  const output: Record<string, Dialect> = {};
+  for (const [extension, dialect] of Object.entries(entry)) {
+    if (!/^\.[A-Za-z0-9_+-]+$/.test(extension)) {
+      throw new ConfigError(
+        `dialects key "${extension}" must be a file extension that starts with a dot`,
+        'for example { ".java": "c-like" }',
+      );
+    }
+    if (typeof dialect !== 'string' || !(CONFIGURABLE_DIALECTS as readonly string[]).includes(dialect)) {
+      throw new ConfigError(
+        `dialects["${extension}"] must be one of ${CONFIGURABLE_DIALECTS.join(', ')}`,
+        'c-like reads // and /* */, hash reads #, python reads # and triple-quoted strings',
+      );
+    }
+    output[extension.toLowerCase()] = dialect as Dialect;
+  }
+  return output;
+}
+
 export function findConfig(startDirectory: string): string | null {
   let directory = resolve(startDirectory);
   for (;;) {
@@ -434,6 +459,7 @@ export function validateUserConfig(raw: unknown, source: string): UserConfig {
     tests: stringList(value.tests, 'tests', DEFAULT_TESTS),
     docs: stringList(value.docs, 'docs', DEFAULT_DOCS),
     ignore: stringList(value.ignore, 'ignore', DEFAULT_IGNORE),
+    dialects: parseDialects(value.dialects),
     scopes: parseScopes(value.scopes),
     rules: parseRules(value.rules),
     gates: parseGates(value.gates),
@@ -471,15 +497,17 @@ export function resolveConfig(
   overrides: { readonly minScore?: number | null } = {},
 ): ResolvedConfig {
   const minScore = overrides.minScore ?? user.minScore ?? 90;
+  const dialects = user.dialects ?? {};
   return {
     version: user.version ?? 1,
     root: root.replaceAll('\\', '/'),
     minScore,
     tolerance: user.tolerance ?? 0.15,
-    sources: user.sources ?? DEFAULT_SOURCES,
+    sources: sourcesWithDialects(user.sources ?? DEFAULT_SOURCES, dialects),
     tests: user.tests ?? DEFAULT_TESTS,
     docs: user.docs ?? DEFAULT_DOCS,
     ignore: user.ignore ?? DEFAULT_IGNORE,
+    dialects,
     scopes: user.scopes ?? [],
     rules: user.rules ?? {},
     gates: user.gates ?? {},

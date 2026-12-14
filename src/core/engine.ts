@@ -6,6 +6,7 @@ import { scanSource } from './lex.ts';
 import { toPercent, weightedMean } from './score.ts';
 import { decideVerdict } from './verdict.ts';
 import { languageOf, walk } from './walk.ts';
+import { resolveDialect } from './dialects.ts';
 import { emptyBaseline, evaluateRatchet, staleExemptionViolations } from './baseline.ts';
 import { uncoveredScopeViolations } from './integrity.ts';
 import { createNativeGate, NATIVE_GATE_ID } from '../gates/native.ts';
@@ -66,6 +67,7 @@ function buildFiles(root: string, config: ResolvedConfig): { readonly files: Sou
   const cache = new Map<string, string>();
   for (const entry of walked.entries) {
     const language = languageOf(entry.path);
+    const dialect = resolveDialect(entry.path, language, config.dialects);
     let text = '';
     if (entry.bytes <= 4 * 1024 * 1024) {
       try {
@@ -80,6 +82,7 @@ function buildFiles(root: string, config: ResolvedConfig): { readonly files: Sou
       path: entry.path,
       abs: entry.abs,
       language,
+      dialect,
       inScope: scopeMatcher.matchWithAncestors(entry.path),
       isTest: testMatcher.matchWithAncestors(entry.path),
       isDoc: docMatcher.matchWithAncestors(entry.path),
@@ -124,7 +127,7 @@ function buildContext(options: EngineOptions, files: readonly SourceFile[], cach
       const cached = scanCache.get(file.path);
       if (cached !== undefined) return cached;
       const text = cache.get(file.path) ?? '';
-      const scanned = scanSource(text, file.language);
+      const scanned = scanSource(text, file.language, file.dialect);
       scanCache.set(file.path, scanned);
       return scanned;
     },
@@ -311,6 +314,15 @@ function withScopeMetrics(
   return results.map((result) => ({ ...result, metrics: { ...result.metrics, scopes: serialized } }));
 }
 
+function coverageGapOf(results: readonly GateResult[]): readonly string[] {
+  const native = results.find((result) => result.id === NATIVE_GATE_ID);
+  if (native === undefined || native.status === 'error') return [];
+  const files = native.metrics.unscannedCodeFiles;
+  if (typeof files !== 'number' || files === 0) return [];
+  const extensions = native.metrics.unscannedExtensions;
+  return [`built-in rules skipped ${files} file(s) in ${String(extensions)}; declare those extensions under "dialects" to scan them`];
+}
+
 export async function runEngine(options: EngineOptions): Promise<EngineResult> {
   const started = performance.now();
   const config = applyRuleFilter(options.config, options.ruleFilter);
@@ -385,7 +397,7 @@ export async function runEngine(options: EngineOptions): Promise<EngineResult> {
       verdict: decided.verdict,
       ratchet,
       reasons: decided.reasons,
-      unverified: decided.unverified,
+      unverified: [...coverageGapOf(results), ...decided.unverified],
       durationMs: Math.round(performance.now() - started),
       gates: withScopeMetrics(results, scopes),
     },

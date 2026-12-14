@@ -143,9 +143,11 @@ point of the `Not checked` section in every report; these are the standing gaps.
   is why both ship as adapters rather than being reimplemented here.
 - **Intent.** "This abstraction is premature" is a judgement. SB202 can prove a wrapper forwards its
   arguments and does nothing else; it cannot prove the abstraction is wrong in principle.
-- **Anything in a language the lexer does not know.** Comments, strings and regex literals are parsed for
-  TypeScript, JavaScript, Python, Go, Rust and shell. Other extensions are walked, so SB601 and SB603
-  still see them, but the comment and code-shape rules stay out of the way rather than guess.
+- **A language with no dialect.** Comments, strings and regex literals are parsed for TypeScript,
+  JavaScript, Python, Go, Rust and shell, plus any extension declared under `dialects`. An undeclared
+  extension is walked, so SB601 still sees the file, but the comment and code-shape rules stay out of the
+  way rather than guess — and a tree with nothing readable fails instead of scoring 100. See
+  [languages.md](languages.md).
 - **Semantic precedence of a regex literal.** TypeScript's `/` is division or a regex depending on
   context. The lexer uses the standard previous-token heuristic, which is right for ordinary code and can
   be wrong for deliberately obfuscated code.

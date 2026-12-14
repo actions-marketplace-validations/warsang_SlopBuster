@@ -42,6 +42,15 @@
       "items": { "type": "string", "minLength": 1 },
       "description": "Gitignore-style patterns, honoured before anything else runs. A leading ! re-includes."
     },
+    "dialects": {
+      "type": "object",
+      "description": "Extensions the built-in rules should read, mapped to the comment syntax to use. Declaring one also brings it into sources.",
+      "propertyNames": { "pattern": "^\\.[A-Za-z0-9_+-]+$" },
+      "additionalProperties": {
+        "enum": ["c-like", "python", "hash"],
+        "description": "c-like reads // and /* */, hash reads #, python reads # and triple-quoted strings."
+      }
+    },
     "scopes": {
       "type": "array",
       "description": "Per-directory floors, for a monorepo.",
