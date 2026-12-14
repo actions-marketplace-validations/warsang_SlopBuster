@@ -1,0 +1,26 @@
+{
+  "name": "slopbuster",
+  "displayName": "SlopBuster",
+  "version": "0.1.0",
+  "description": "A mechanical, ratcheted quality gate for AI-written code: score the repository and fail the build when the score regresses.",
+  "author": {
+    "name": "warsang"
+  },
+  "homepage": "https://github.com/warsang/slopbuster",
+  "repository": "https://github.com/warsang/slopbuster",
+  "license": "MIT",
+  "keywords": ["code-quality", "ai", "gate", "lint", "agents"],
+  "skills": ["./skills/slopbuster"],
+  "commands": [
+    {
+      "name": "slopbuster-check",
+      "description": "Run the gate and report the score",
+      "command": "node ${PLUGIN_ROOT}/bin/slopbuster.ts check"
+    },
+    {
+      "name": "slopbuster-brief",
+      "description": "Write .slopbuster/brief.md, the fix brief for this change",
+      "command": "node ${PLUGIN_ROOT}/bin/slopbuster.ts brief"
+    }
+  ]
+}

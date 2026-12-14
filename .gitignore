@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+.slopbuster/cache/
+.slopbuster/brief.md
+.desloppify/
+slopbuster.md
+*.log
+
+.DS_Store
+Thumbs.db

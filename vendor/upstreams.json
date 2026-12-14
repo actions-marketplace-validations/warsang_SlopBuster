@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "_readme": [
+    "Every vendored file below is a byte-identical copy of a file at the recorded commit. Never edit one in place: re-vendor it and update the hash in the same commit.",
+    "sha256 is what makes 'byte-identical' checkable. `slopbuster upstream` fails when a file drifts, goes missing, or appears under a vendored directory without being listed.",
+    "consumed says how we use it: parse-adapter (we parse its output or artifact), artifact-format (we implement its on-disk convention), agent-skill (an agent reads it).",
+    "wiredTo names the code that uses it. A vendored file nothing references is dead weight, so a test asserts the reference exists."
+  ],
+  "upstreams": [
+    {
+      "id": "ponytail",
+      "repo": "https://github.com/dietrichgebert/ponytail",
+      "commit": "5cc61361772831d090f2f4c37129580d3be692ff",
+      "version": "5.4.0",
+      "license": "MIT",
+      "consumed": "artifact-format",
+      "use": "SB104 accepts the `shortcut: <ceiling>, <trigger>` marker convention and its legacy `ponytail:` prefix, and applies the upstream `no-trigger` rot flag. The ledger stays ours as JSON; their prose rows are not parsed.",
+      "wiredTo": [
+        {
+          "file": "src/rules/comments.ts",
+          "mustContain": "PONYTAIL"
+        }
+      ],
+      "files": [
+        {
+          "path": "vendor/ponytail/skills/ponytail-debt/SKILL.md",
+          "sha256": "b5ec2762f6ba8c4af9ea7173aa6c9f91b88655a25e43f9de0264f6ce8722b25f"
+        }
+      ]
+    },
+    {
+      "id": "specular",
+      "repo": "https://github.com/specular-org/Specular",
+      "commit": "f50bdbb55de6347c697707d2710a2adb7f731d25",
+      "version": "1.6.0",
+      "license": "Apache-2.0",
+      "consumed": "parse-adapter",
+      "use": "The `specular-findings` parse mode reads `spec/findings.json` (schema_version 2) as an artifact adapter, so a repository already running Specular folds its formal-verification findings into the same score. We do not run Specular: it needs a repo checkout, Java, TLC and an agent CLI.",
+      "wiredTo": [
+        {
+          "file": "src/core/parsers.ts",
+          "mustContain": "specular-findings"
+        }
+      ],
+      "files": [
+        {
+          "path": "vendor/specular/skills/validation-workflow/references/findings-json-format.md",
+          "sha256": "943c535e516829dfe71c4c5876686bfc6022201ff8428818a9be177545565403"
+        }
+      ]
+    },
+    {
+      "id": "elephant-goldfish-model",
+      "repo": "https://github.com/google/elephant-goldfish-model",
+      "commit": "0ea9ff6db731676878ede3385cf99a2e4fdf0c16",
+      "version": "0.2.0",
+      "license": "Apache-2.0",
+      "consumed": "agent-skill",
+      "use": "The design-review half of the workflow: the review protocol and the report the agent compiles from a fresh-context reviewer. Apache-2.0 headers are kept. EGM audits design documents, not source files, so nothing here is a CLI gate.",
+      "wiredTo": [
+        {
+          "file": "skills/slopbuster/SKILL.md",
+          "mustContain": "elephant-goldfish-model"
+        }
+      ],
+      "files": [
+        {
+          "path": "vendor/elephant-goldfish-model/skills/egm-review/SKILL.md",
+          "sha256": "584a9089f6ff448b0605a221dae264aa5a827b4162a089a471ae81a68621e673"
+        },
+        {
+          "path": "vendor/elephant-goldfish-model/agents/synthesizer.md",
+          "sha256": "44d1288c03ec829acafd8af0226ce1d0603f4cf04e9f8438b5b36a451be8f8b6"
+        }
+      ]
+    }
+  ]
+}

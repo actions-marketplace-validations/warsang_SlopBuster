@@ -1,0 +1,196 @@
+{
+  "_floor": 24,
+  "_readme": [
+    "Rule fixtures behind test/rule-coverage.test.ts. Every registered rule needs a positive fixture (code the rule must catch) and a negative fixture (similar code the rule must leave alone), because a rule that matches nothing passes every other check silently.",
+    "positive and negative are either a string -- the contents of src/a.ts -- or an object mapping a repo-relative path to that file's contents, for rules that need more than one file: a test file for a test rule, package.json for an unused dependency, a copy of an invariant owner.",
+    "config is optional and is merged into the scan config for that rule's fixtures only. It is used where the shipped default cannot be exercised by a readable snippet (the size and depth thresholds of SB501, SB502 and SB503), and by SB701, which only fires when an invariant is declared.",
+    "A rule that genuinely cannot fire in this harness may use {\"skip\": \"<reason>\"} instead of positive and negative. The reason must be a full sentence, the test prints it, and nothing else may be skipped.",
+    "_floor is the number of rules this inventory must keep. Lowering it is the same move as lowering a score floor: it is how a rule gets deleted without anyone noticing."
+  ],
+  "SB101": {
+    "positive": "// ... existing code ...\nexport const a = 1;\n",
+    "negative": "// the retry budget is three because the vendor allows one call per second\nexport const a = 1;\n"
+  },
+  "SB102": {
+    "positive": "// now we validate the input\nexport const a = 1;\n",
+    "negative": "// validation runs before the write because the column is not nullable\nexport const a = 1;\n"
+  },
+  "SB103": {
+    "positive": "// ==================\nexport const a = 1;\n",
+    "negative": "// setup: the caller owns the transaction and commits it\nexport const a = 1;\n"
+  },
+  "SB104": {
+    "positive": "// TODO: tidy this up\nexport const a = 1;\n",
+    "negative": "// TODO(alice): replace this when the v2 endpoint ships, blocked by #412\nexport const a = 1;\n"
+  },
+  "SB105": {
+    "positive": "// done \u2705\nexport const a = 1;\n",
+    "negative": "// done: the queue drains before the process exits\nexport const a = 1;\n"
+  },
+  "SB106": {
+    "positive": "// as an AI language model I cannot browse the web\nexport const a = 1;\n",
+    "negative": "// the summary is written by a language model and reviewed by a human\nexport const a = 1;\n"
+  },
+  "SB201": {
+    "positive": "try { go(); } catch {}\nexport const a = 1;\n",
+    "negative": "try {\n  go();\n} catch (error) {\n  throw new Error('go failed', { cause: error });\n}\n"
+  },
+  "SB202": {
+    "positive": "function outer(a, b) {\n  return inner(a, b);\n}\n",
+    "negative": "function outer(a, b) {\n  return inner(a, b + 1);\n}\n"
+  },
+  "SB203": {
+    "positive": {
+      "package.json": "{\"name\":\"x\",\"dependencies\":{\"used\":\"1.0.0\",\"spare\":\"1.0.0\"}}\n",
+      "src/a.ts": "import used from 'used';\nexport const a = used;\n"
+    },
+    "negative": {
+      "package.json": "{\"name\":\"x\",\"dependencies\":{\"used\":\"1.0.0\"}}\n",
+      "src/a.ts": "import used from 'used';\nexport const a = used;\n"
+    }
+  },
+  "SB301": {
+    "positive": "// eslint-disable-next-line no-console\nexport const a = 1;\n",
+    "negative": "// eslint is configured in eslint.config.mjs, next to the rule set\nexport const a = 1;\n"
+  },
+  "SB302": {
+    "positive": {
+      "test/a.test.ts": "import { test } from 'node:test';\ntest.only('a', () => {\n  assert.equal(add(1, 2), 3);\n});\n"
+    },
+    "negative": {
+      "test/a.test.ts": "import { test } from 'node:test';\ntest('a', () => {\n  assert.equal(add(1, 2), 3);\n});\n"
+    }
+  },
+  "SB303": {
+    "positive": {
+      "test/a.test.ts": "import { test } from 'node:test';\ntest('a', () => {\n  run();\n});\n"
+    },
+    "negative": {
+      "test/a.test.ts": "import { test } from 'node:test';\ntest('a', () => {\n  assert.equal(run(), 2);\n});\n"
+    }
+  },
+  "SB304": {
+    "positive": {
+      "test/a.test.ts": "import { test } from 'node:test';\ntest('sum', () => {\n  const total = sum([1, 2]);\n  expect(total).toBe(total);\n});\n"
+    },
+    "negative": {
+      "test/a.test.ts": "import { test } from 'node:test';\ntest('sum', () => {\n  const total = sum([1, 2]);\n  expect(total).toBe(3);\n});\n"
+    }
+  },
+  "SB305": {
+    "positive": {
+      "src/a.ts": "export const a = 1;\n",
+      "src/b.ts": "export const b = 2;\n",
+      "src/c.ts": "export const c = 3;\n"
+    },
+    "negative": {
+      "src/a.ts": "export const a = 1;\n",
+      "src/b.ts": "export const b = 2;\n",
+      "src/c.ts": "export const c = 3;\n",
+      "test/a.test.ts": "import { test } from 'node:test';\ntest('a', () => {\n  assert.equal(add(1, 2), 3);\n});\n"
+    }
+  },
+  "SB401": {
+    "positive": {
+      "src/a.ts": "export function load(db) {\n  const rows = db.query('select * from users');\n  const kept = rows.filter(isActive);\n  const sorted = kept.sort(byName);\n  const page = sorted.slice(0, 20);\n  return page.map(toUser);\n}\n",
+      "src/b.ts": "export function load(db) {\n  const rows = db.query('select * from users');\n  const kept = rows.filter(isActive);\n  const sorted = kept.sort(byName);\n  const page = sorted.slice(0, 20);\n  return page.map(toUser);\n}\n"
+    },
+    "negative": {
+      "src/a.ts": "export function loadUsers(db) {\n  const rows = db.query('select * from users');\n  const kept = rows.filter(isActive);\n  const sorted = kept.sort(byName);\n  const page = sorted.slice(0, 20);\n  return page.map(toUser);\n}\n",
+      "src/b.ts": "export function loadOrders(db) {\n  const rows = db.query('select * from orders');\n  const kept = rows.filter(isOpen);\n  const sorted = kept.sort(byDate);\n  const page = sorted.slice(0, 50);\n  return page.map(toOrder);\n}\n"
+    }
+  },
+  "SB402": {
+    "positive": {
+      "src/a.ts": "export const missing = 'User not found';\nexport const again = 'User not found';\n",
+      "src/b.ts": "export const same = 'User not found';\n"
+    },
+    "negative": {
+      "src/a.ts": "export const missing = 'User not found';\nexport const again = 'User not found';\n",
+      "src/b.ts": "export const missing = 'Order not found';\nexport const again = 'Order not found';\n"
+    }
+  },
+  "SB501": {
+    "config": {
+      "rules": {
+        "SB501": {
+          "options": {
+            "maxLines": 10
+          }
+        }
+      }
+    },
+    "positive": "export type ApiResponse = {\n  readonly status: number;\n  readonly body: string;\n};\n\nexport function parseResponse(text: string): ApiResponse {\n  const status = Number(text.slice(0, 3));\n  const body = text.slice(4).trim();\n  return { status, body };\n}\n",
+    "negative": "export function add(left: number, right: number): number {\n  return left + right;\n}\n"
+  },
+  "SB502": {
+    "config": {
+      "rules": {
+        "SB502": {
+          "options": {
+            "maxLines": 10
+          }
+        }
+      }
+    },
+    "positive": "export function big(values) {\n  const first = values.map(parse);\n  const second = first.filter(isValid);\n  const third = second.sort(byScore);\n  const fourth = third.slice(0, limit);\n  const fifth = fourth.map(render);\n  const sixth = fifth.join(separator);\n  const seventh = sixth.trim();\n  const eighth = seventh.split(comma);\n  const ninth = eighth.reverse();\n  const tenth = ninth.filter(Boolean);\n  return tenth;\n}\n",
+    "negative": "export function parse(values) {\n  return values.map(parse);\n}\n"
+  },
+  "SB503": {
+    "config": {
+      "rules": {
+        "SB503": {
+          "options": {
+            "maxDepth": 3,
+            "minLines": 3,
+            "minControlAncestors": 2
+          }
+        }
+      }
+    },
+    "positive": "export function deep(values) {\n  for (const a of values) {\n    if (a) {\n      run(a);\n      stop(a);\n      done(a);\n    }\n  }\n}\n",
+    "negative": "export function shallow(values) {\n  for (const a of values) {\n    run(a);\n    stop(a);\n    done(a);\n  }\n}\n"
+  },
+  "SB601": {
+    "positive": {
+      "src/a.ts.orig": "const a = 1;\n"
+    },
+    "negative": {
+      "src/a.ts": "export const a = 1;\n"
+    }
+  },
+  "SB602": {
+    "positive": "export const a = 1;   \nexport const b = 2;",
+    "negative": "export function add(a: number, b: number): number {\n  return a + b;\n}\n"
+  },
+  "SB603": {
+    "positive": "export const accessKeyId = 'AKIAIOSFODNN7EXAMPLE';\n",
+    "negative": "export const accessKeyIdEnvVar = 'AWS_ACCESS_KEY_ID';\n"
+  },
+  "SB604": {
+    "positive": "export const password = 'hunter2hunter2';\n",
+    "negative": "export const password = 'changeme-please';\n"
+  },
+  "SB701": {
+    "config": {
+      "invariants": [
+        {
+          "id": "limit",
+          "owner": "src/owner.ts",
+          "copies": [
+            "src/copy.ts"
+          ],
+          "pattern": "LIMIT\\s*=\\s*\\d+"
+        }
+      ]
+    },
+    "positive": {
+      "src/owner.ts": "export const LIMIT = 42;\n",
+      "src/copy.ts": "export const LIMIT = 41;\n"
+    },
+    "negative": {
+      "src/owner.ts": "export const LIMIT = 42;\n",
+      "src/copy.ts": "export const LIMIT = 42;\n"
+    }
+  }
+}

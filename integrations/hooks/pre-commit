@@ -1,0 +1,23 @@
+#!/bin/sh
+# Run the built-in rules before a commit. Fast: no adapters, no network.
+#
+# Install from the repository root:
+#   cp integrations/hooks/pre-commit .git/hooks/pre-commit
+#   chmod +x .git/hooks/pre-commit
+#
+# The full gate (adapters included: eslint, tsc, tests) belongs in CI and in a pre-push hook.
+set -eu
+
+runner=""
+if [ -f node_modules/.bin/slopbuster ]; then
+  runner="node_modules/.bin/slopbuster"
+elif [ -f bin/slopbuster.ts ]; then
+  runner="node bin/slopbuster.ts"
+elif command -v slopbuster >/dev/null 2>&1; then
+  runner="slopbuster"
+else
+  echo "slopbuster: not installed, skipping the pre-commit gate" >&2
+  exit 0
+fi
+
+exec $runner check --no-adapters --no-color

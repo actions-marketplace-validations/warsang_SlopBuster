@@ -1,0 +1,204 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/warsang/slopbuster/schema/slopbuster.config.schema.json",
+  "title": "SlopBuster configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "type": "integer", "minimum": 1, "maximum": 1000 },
+    "minScore": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 90,
+      "description": "The floor. A score below this fails the run."
+    },
+    "tolerance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "default": 0.15,
+      "description": "Slack on the recorded score, in points. One rounding step of the reported number."
+    },
+    "sources": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Globs that decide which files the built-in rules read."
+    },
+    "tests": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Globs that mark a file as a test, which changes which rules apply."
+    },
+    "docs": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Globs that mark a file as documentation, which the comment rules skip."
+    },
+    "ignore": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Gitignore-style patterns, honoured before anything else runs. A leading ! re-includes."
+    },
+    "scopes": {
+      "type": "array",
+      "description": "Per-directory floors, for a monorepo.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "minScore": { "type": "number", "minimum": 0, "maximum": 100 },
+          "weight": { "type": "number", "minimum": 0, "maximum": 1000 }
+        }
+      }
+    },
+    "rules": {
+      "type": "object",
+      "description": "Per-rule overrides, keyed by rule id such as SB301.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "severity": { "enum": ["error", "warning", "info"] },
+          "weight": { "type": "number", "minimum": 0, "maximum": 100 },
+          "budget": { "type": "number", "minimum": 0, "maximum": 100000 },
+          "options": { "type": "object" }
+        }
+      }
+    },
+    "gates": {
+      "type": "object",
+      "description": "Per-gate overrides, keyed by gate id.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "enabled": { "enum": [true, false, "auto"] },
+          "weight": { "type": "number", "minimum": 0, "maximum": 100 },
+          "blocking": { "type": "boolean" },
+          "command": { "type": "string", "minLength": 1 },
+          "args": { "type": "array", "items": { "type": "string" } },
+          "timeoutMs": { "type": "number", "minimum": 1000, "maximum": 3600000 },
+          "root": { "type": "string", "minLength": 1 },
+          "note": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "adapters": {
+      "type": "array",
+      "description": "External tools wired in as gates. Omit the key entirely to use the detected presets.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "parse"],
+        "anyOf": [
+          { "required": ["command"] },
+          { "required": ["artifact"] }
+        ],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "minScore": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "This tool's own floor, for tools that do not score on SlopBuster's scale."
+          },
+          "detect": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "description": "Markers: bin:<name> for an executable, file:<glob> for a file. Empty means run if the command exists."
+          },
+          "source": { "enum": ["command", "artifact"] },
+          "artifact": {
+            "type": "string",
+            "minLength": 1,
+            "description": "For source: artifact, the report file to read instead of running a command."
+          },
+          "tier": {
+            "enum": ["fast", "deep"],
+            "description": "Deep checks take minutes and only run with --tier deep."
+          },
+          "minimumScore": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "The lowest floor a config may set for this tool; a lower minScore is rejected."
+          },
+          "command": { "type": "string", "minLength": 1 },
+          "args": { "type": "array", "items": { "type": "string" } },
+          "parse": {
+            "enum": ["exit", "stream", "eslint-json", "sarif", "desloppify", "specular-findings"]
+          },
+          "pattern": {
+            "type": "string",
+            "minLength": 1,
+            "description": "For stream: a regex with a named group file, and optionally line, column, message."
+          },
+          "weight": { "type": "number", "minimum": 0, "maximum": 100, "default": 2 },
+          "blocking": { "type": "boolean", "default": true },
+          "enabled": { "type": "boolean", "default": true },
+          "timeoutMs": { "type": "number", "minimum": 1000, "maximum": 3600000, "default": 600000 },
+          "note": { "type": "string", "minLength": 1 },
+          "root": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "invariants": {
+      "type": "array",
+      "description": "Facts with one owner and copies that must agree with it.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "owner", "copies", "pattern"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "owner": { "type": "string", "minLength": 1 },
+          "copies": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "pattern": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "customGates": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Module paths loaded for their side effects, so a project can register its own gates."
+    },
+    "requiredChecks": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "description": "CI check names that `slopbuster merge-gate` requires to be green by name. A renamed check fails the gate instead of silently disappearing."
+    },
+    "assurance": {
+      "type": "object",
+      "description": "One entry per deep-risk lane. A lane is satisfied with evidence or waived with a reason; an unclassified lane fails the gate.",
+      "additionalProperties": {
+        "type": "object",
+        "oneOf": [
+          {
+            "required": ["waived"],
+            "additionalProperties": false,
+            "properties": { "waived": { "type": "string", "minLength": 1 } }
+          },
+          {
+            "required": ["evidence"],
+            "additionalProperties": false,
+            "properties": {
+              "evidence": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 },
+              "adapter": { "type": "string", "minLength": 1 }
+            }
+          }
+        ]
+      }
+    },
+    "maxDuplicateBlockLines": { "type": "number", "minimum": 2, "maximum": 5000, "default": 40 },
+    "minimumDuplicateBlockLines": { "type": "number", "minimum": 2, "maximum": 5000, "default": 6 },
+    "report": { "type": "object" }
+  }
+}

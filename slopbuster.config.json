@@ -1,0 +1,223 @@
+{
+  "version": 1,
+  "minScore": 90,
+  "tolerance": 0.15,
+  "ignore": [
+    "node_modules/",
+    "dist/",
+    "coverage/",
+    ".slopbuster/",
+    ".desloppify/",
+    "vendor/",
+    "testdata/",
+    "slopbuster.md",
+    "*.log",
+    "package-lock.json"
+  ],
+  "requiredChecks": [
+    "test",
+    "slop gate",
+    "typecheck",
+    "lint",
+    "upstream pins"
+  ],
+  "scopes": [
+    {
+      "path": "src/core",
+      "minScore": 90
+    },
+    {
+      "path": "src/rules",
+      "minScore": 90
+    },
+    {
+      "path": "src/report",
+      "minScore": 90
+    }
+  ],
+  "rules": {
+    "SB501": {
+      "options": {
+        "maxLines": 600
+      }
+    },
+    "SB502": {
+      "options": {
+        "maxLines": 80
+      }
+    },
+    "SB503": {
+      "options": {
+        "maxDepth": 8
+      }
+    }
+  },
+  "gates": {
+    "slop": {
+      "weight": 5,
+      "blocking": true
+    }
+  },
+  "adapters": [
+    {
+      "id": "eslint",
+      "title": "ESLint",
+      "detect": [
+        "file:eslint.config.*",
+        "file:.eslintrc*"
+      ],
+      "command": "eslint",
+      "args": [
+        ".",
+        "--max-warnings",
+        "0"
+      ],
+      "parse": "stream",
+      "weight": 3,
+      "blocking": true,
+      "enabled": true,
+      "timeoutMs": 900000,
+      "pattern": "^(?<file>[^\\s:][^:]*?):(?<line>\\d+):(?<column>\\d+):\\s+(?<message>.+)$"
+    },
+    {
+      "id": "tsc",
+      "title": "TypeScript typecheck",
+      "detect": [
+        "file:tsconfig.json"
+      ],
+      "command": "tsc",
+      "args": [
+        "--noEmit"
+      ],
+      "parse": "stream",
+      "weight": 3,
+      "blocking": true,
+      "enabled": true,
+      "timeoutMs": 900000,
+      "pattern": "^(?<file>[^\\s(].*?)\\((?<line>\\d+),(?<column>\\d+)\\):\\s+(?<message>.+)$"
+    },
+    {
+      "id": "node-test",
+      "title": "node:test",
+      "detect": [
+        "file:**/*.test.ts"
+      ],
+      "command": "node",
+      "args": [
+        "--test",
+        "--test-reporter=dot"
+      ],
+      "parse": "exit",
+      "weight": 3,
+      "blocking": true,
+      "enabled": true,
+      "timeoutMs": 1800000,
+      "note": "a failing test is a failing gate, exactly like a failing rule"
+    },
+    {
+      "id": "desloppify-scan",
+      "title": "desloppify scan",
+      "detect": [
+        "bin:desloppify"
+      ],
+      "command": "desloppify",
+      "args": [
+        "scan",
+        "--path",
+        ".",
+        "--profile",
+        "ci",
+        "--no-badge"
+      ],
+      "parse": "exit",
+      "weight": 1,
+      "blocking": false,
+      "enabled": true,
+      "timeoutMs": 600000,
+      "note": "must run before desloppify-score: the score is read from the state this leaves behind"
+    },
+    {
+      "id": "desloppify-score",
+      "title": "desloppify score",
+      "detect": [
+        "bin:desloppify"
+      ],
+      "command": "desloppify",
+      "args": [
+        "status",
+        "--json"
+      ],
+      "parse": "desloppify",
+      "weight": 2,
+      "blocking": true,
+      "enabled": true,
+      "timeoutMs": 120000,
+      "minimumScore": 76,
+      "minScore": 76,
+      "note": "desloppify scores on its own scale; 76 is the floor measured on this tree, not 90"
+    },
+    {
+      "id": "specular-findings",
+      "title": "Specular findings",
+      "detect": [
+        "artifact:spec/findings.json"
+      ],
+      "source": "artifact",
+      "artifact": "spec/findings.json",
+      "parse": "specular-findings",
+      "weight": 2,
+      "blocking": true,
+      "enabled": true,
+      "timeoutMs": 5000,
+      "note": "reads the artifact Specular leaves behind; Specular needs Java and TLC, so it is never executed here"
+    },
+    {
+      "id": "chaos-faults",
+      "title": "a tool that vanishes after detection",
+      "detect": [
+        "file:test/chaos.test.ts"
+      ],
+      "command": "node",
+      "args": [
+        "--test",
+        "test/chaos.test.ts"
+      ],
+      "parse": "exit",
+      "tier": "deep",
+      "weight": 2,
+      "blocking": true,
+      "enabled": true,
+      "timeoutMs": 300000,
+      "note": "the fault is a resolved binary that is gone at use; the gate must skip, not report the environment as a code defect"
+    }
+  ],
+  "assurance": {
+    "mutation": {
+      "debt": "Stryker is not installed and the suite is not measured against injected faults, although 443 decision sites across src/core and src/rules are worth measuring. Adopting it is scoped to src/core with a floor, not done here."
+    },
+    "fuzz": {
+      "evidence": [
+        "test/hostile-input.test.ts"
+      ]
+    },
+    "model": {
+      "waived": "The only state that outlives a run is slopbuster.baseline.json, read before scoring and written by one command, with no lease, retry or job status to interleave, so the remaining risk is a partial write that an atomic rename fixes and a model cannot express."
+    },
+    "dst": {
+      "waived": "One run is a single synchronous pass with no network, gates execute in a fixed order and each adapter goes through one blocking spawnSync, so there is no scheduler or interleaving to explore and no seeded runner to build."
+    },
+    "chaos": {
+      "evidence": [
+        "test/chaos.test.ts"
+      ],
+      "adapter": "chaos-faults"
+    },
+    "inventory": {
+      "evidence": [
+        "testdata/rule-fixtures.json",
+        "test/rule-coverage.test.ts"
+      ]
+    }
+  },
+  "invariants": []
+}

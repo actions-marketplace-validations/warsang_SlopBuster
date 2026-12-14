@@ -1,0 +1,9 @@
+# Vendored upstreams are copied byte-for-byte and checked against a sha256, so git must not
+# rewrite their line endings on checkout.
+vendor/** -text
+
+# A hook script is executed by bash, so it needs LF even on a Windows checkout.
+integrations/hooks/pre-commit text eol=lf
+
+# Everything else is normalised: the repository stores LF and each platform gets its own endings.
+* text=auto

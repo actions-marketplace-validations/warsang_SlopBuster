@@ -1,0 +1,68 @@
+{
+  "name": "slopbuster",
+  "version": "0.1.0",
+  "description": "A mechanical, ratcheted quality gate for AI-written code: score the repository and fail the build when the score regresses.",
+  "keywords": [
+    "ai",
+    "code-quality",
+    "lint",
+    "gate",
+    "ci",
+    "agents",
+    "technical-debt",
+    "slop"
+  ],
+  "license": "MIT",
+  "author": "warsang",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "slopbuster": "./bin/slopbuster.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./config-schema": "./schema/slopbuster.config.schema.json"
+  },
+  "files": [
+    "bin",
+    "src",
+    "schema",
+    "skills",
+    "integrations",
+    "docs",
+    "AGENTS.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "check": "node bin/slopbuster.ts check",
+    "slop": "node bin/slopbuster.ts check --no-adapters",
+    "brief": "node bin/slopbuster.ts brief",
+    "doctor": "node bin/slopbuster.ts doctor",
+    "rules": "node bin/slopbuster.ts rules",
+    "upstream": "node bin/slopbuster.ts upstream",
+    "merge-gate": "node bin/slopbuster.ts merge-gate",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "format:check": "node bin/slopbuster.ts check --gates slop --no-color",
+    "verify": "npm run test && npm run lint && npm run typecheck && npm run check && npm run upstream"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^26.6.12",
+    "eslint": "^9.39.5",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/warsang/slopbuster.git"
+  },
+  "bugs": {
+    "url": "https://github.com/warsang/slopbuster/issues"
+  },
+  "homepage": "https://github.com/warsang/slopbuster#readme"
+}
