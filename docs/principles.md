@@ -11,8 +11,8 @@ body over 80 lines" is, and it can be argued with, because the number is visible
 *Consequence:* every check is a rule with an id and a message that names the fix. Nothing is reported
 that a second run would not report again.
 
-*Source:* PentestSAAS scores every workspace with an external scanner and treats the number, not the
-reviewer's opinion, as the gate.
+*Source:* a gate that scores every workspace with an external scanner and treats the number, not the
+reviewer's opinion, as the verdict.
 
 ## 2. Ratchet, don't brag
 
@@ -24,8 +24,8 @@ count. Adding a finding, raising a count, leaving a stale entry, or lowering the
 The floor (default 90) is a second, independent rule, because a ratchet on a bad score locks in bad
 code.
 
-*Source:* PentestSAAS enforces two rules and takes the stricter: "a merge must not lower a workspace's
-score" and "no workspace may sit below 80".
+*Source:* two rules enforced at once, the stricter winning: "a merge must not lower the score" and
+"nothing may sit below 80".
 
 ## 3. Fix, don't suppress
 
@@ -36,7 +36,7 @@ is unreviewable by design: a number changing inside a 3,000-line file.
 violation is a reviewed entry in the baseline, either an `exemption` with a written reason or a counted
 `ledger` entry that may not grow.
 
-*Source:* PentestSAAS bans `eslint-disable` in product source and requires maintainer approval before a
+*Source:* a ban on `eslint-disable` in product source, with maintainer approval required before a
 bulk-suppression count is raised.
 
 ## 4. Evidence before claim
@@ -103,8 +103,7 @@ the case where it must say no.
 *Consequence:* `test/` covers the rules against fixtures, the ratchet against new, grown, stale and
 regressed states, and the CLI end to end including exit codes. `node --test` is one of the gates.
 
-*Source:* PentestSAAS runs `node --test scripts/check-desloppify.test.mjs` before trusting the
-code-health checker with the tree.
+*Source:* a code-health checker that runs its own test file before it is trusted with the tree.
 
 ## 10. One canonical owner per fact
 
@@ -114,7 +113,7 @@ the old value, and nothing fails until something behaves inconsistently.
 *Consequence:* a scope can declare invariants in config: an owner file plus the copies that must agree
 with it. The owner's value wins and divergence fails (SB701).
 
-*Source:* PentestSAAS's invariant rules, each with an `owner`, the `copies` it compares, and no baseline,
+*Source:* invariant rules that each declare an `owner` and the `copies` it compares, with no baseline,
 because a rule lands only once its violations are fixed.
 
 ## 11. Compose a format, do not paraphrase a method
@@ -129,7 +128,7 @@ elephant-goldfish-model's review protocol (an agent skill). Each is vendored byt
 commit with a `sha256`, listed in `vendor/upstreams.json`, and checked by `slopbuster upstream`, which
 fails on a hash mismatch, an unlisted file, or a wiring entry nothing references.
 
-*Source:* reading all four reference repositories for this project. What they offered as reusable
+*Source:* reading every reference repository for this project. What they offered as reusable
 machinery was always a file format or a subprocess, never a description of good practice.
 
 ## 12. An exemption has to keep earning its place
@@ -141,8 +140,8 @@ fixed keeps exempting nothing, and the next reader trusts it.
 gate as `stale`, and its recorded reason is printed so the reader sees what was claimed. A scope that
 matches no file fails for the same reason: a floor nobody can fail guards nothing.
 
-*Source:* PentestSAAS's assurance check reports `X is exempt but is now measured; remove the
-exemption`, and its ESLint ratchet fails a suppression that has become stale.
+*Source:* an assurance check that reports `X is exempt but is now measured; remove the
+exemption`, and an ESLint ratchet that fails a suppression which has become stale.
 
 ## 13. Both halves of the gate are gates
 
@@ -151,6 +150,6 @@ on the checks matter as much as the checks: every rule has a positive and a nega
 (`testdata/rule-fixtures.json`), a scoped run never pretends to have proven a full one, and a required
 CI check is verified by name so a rename fails instead of vanishing.
 
-*Source:* PentestSAAS runs a fixture workflow precisely because "a query that compiles and prints
-nothing passes every structural check", and its `check-merge-gate.mjs` names the required checks
-instead of trusting that everything green means everything ran.
+*Source:* a fixture workflow built on the observation that "a query that compiles and prints nothing
+passes every structural check", and a merge-gate script that names the required checks instead of
+trusting that everything green means everything ran.

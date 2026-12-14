@@ -47,9 +47,6 @@ our work.
 
 ## Reference only
 
-The following informed SlopBuster's design and are cited in [`docs/principles.md`](./docs/principles.md).
-No code, text or file from them is vendored:
+The following informed SlopBuster's design. No code, text or file from them is vendored:
 
-- **PentestSAAS** (private) — the score floor with a recorded baseline, the ledger that must not
-  grow, exemptions that require a reason, and the rule that a gate's own policy is tested.
 - **desloppify** (third-party CLI) — invoked as an optional adapter; not redistributed.

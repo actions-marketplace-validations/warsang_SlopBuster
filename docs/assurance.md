@@ -4,10 +4,11 @@ The fast gate answers one question: *is this change sloppier than the tree it la
 answer a different one: *is this system right?* A file can pass every rule here and still lose data
 under a retry.
 
-PentestSAAS answers that second question with six separate lanes — mutation, fuzzing, TLA+ models,
-deterministic simulation, chaos, and a concept inventory, all held by its assurance manifest. Those
-workflows are 1,678 lines of YAML and a Java toolchain, and none of them can be copied into another
-repository: they are wired to that repository's workspaces, its runner image and its domain.
+The model this borrows from answers that second question with six separate lanes — mutation, fuzzing,
+TLA+ models, deterministic simulation, chaos, and a concept inventory, all held by a single assurance
+manifest. Those workflows are 1,678 lines of YAML and a Java toolchain, and none of them can be copied
+into another repository: they are wired to that repository's workspaces, its runner image and its
+domain.
 
 What travels is the **shape**, and it is one shape, not seven:
 
@@ -139,8 +140,8 @@ Three rules bind all of them, and they are the same three the rest of the gate u
 
 ## Why this is the right amount
 
-PentestSAAS can afford TLA+ because it is a security product where a duplicated execution is a real
-incident. Most repositories cannot, and telling them to adopt it produces paperwork, not safety.
+A security product can afford TLA+ because a duplicated execution there is a real incident. Most
+repositories cannot, and telling them to adopt it produces paperwork, not safety.
 
 The failure mode this actually prevents is quieter and universal: a project adds a fuzzer in March, it
 breaks in June, nobody notices, and the README still says "fuzzed". A classification ledger with

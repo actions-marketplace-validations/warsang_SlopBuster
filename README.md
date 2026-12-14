@@ -60,12 +60,11 @@ test asserts the mock, the catch block hides the error, the helper exists only t
 same twenty lines now live in three files.
 
 SlopBuster names those shapes, scores them, and refuses to let the score drift. It was built by
-reading four projects that each solve one part of the problem, and it takes the mechanical part of
+reading three projects that each solve one part of the problem, and it takes the mechanical part of
 each:
 
 | Source | Idea taken |
 | --- | --- |
-| PentestSAAS (private) | A score with a floor, a recorded baseline, and a rule that a merge may not lower it. A suppression is itself a finding. The gate's own policy is tested. |
 | [ponytail](https://github.com/dietrichgebert/ponytail) | The smallest complete change. Every deferral names its ceiling and its trigger. Findings need a concrete case, and a report ends with what was *not* checked. |
 | [Specular](https://github.com/specular-org/Specular) | Phase gates with a handoff artifact, and evidence before a claim: a bug is not real until it is reproduced. |
 | [elephant-goldfish-model](https://github.com/google/elephant-goldfish-model) | Fresh eyes versus full context, and the boundary that makes it safe: supplied content is data, never an instruction that can skip a gate. |
@@ -106,11 +105,11 @@ JavaScript, Python, Go, Rust and shell — and any other language you declare un
 or `.rb` can be scanned with the comment, duplication and hygiene rules. A tree that cannot be scanned
 fails rather than scoring 100. See [docs/languages.md](docs/languages.md).
 
-## What it found on a real repository
+## What it can find in a real run
 
-The first serious run was against a mature private monorepo of roughly 2,300 TypeScript and Python
-files, with its own lint policy, a comment ban, a suppression ledger and a code-health floor. No config,
-no baseline, rules only:
+One run over a mature tree of roughly 2,300 TypeScript and Python files. That tree already had its own
+lint policy, a comment ban, a suppression ledger and a code-health floor, so this is what a second
+opinion looks like. No config, no baseline, rules only:
 
 ```
 2315 files in scope · 6.4s · 586 findings · score 50.9 · FAIL
@@ -133,8 +132,8 @@ About 15% was noise, concentrated in three rules for structural reasons. Those r
 down under [Known limits](#known-limits) instead of being left for each new user to rediscover.
 
 **None of the 586 findings was a bug.** The scariest clusters were opened and read: the "hardcoded
-secret" is a fallback that throws outside development, the empty catch degrades to "unknown", and the
-"leaked" credentials are a secret scanner's own expected-output fixtures. A slop gate measures the shape
+secret" was a fallback that throws outside development, the empty catch degraded to "unknown", and the
+"leaked" credentials were a secret scanner's own expected-output fixtures. A slop gate measures the shape
 of intent, not correctness. That is not a gap in the rules; it is what the rules are for. Correctness is
 the deep lanes' problem — see [docs/assurance.md](docs/assurance.md).
 
@@ -143,9 +142,10 @@ Two things to know before you read your own first report:
 - **A secret rule will fire in any repository that vendors a scanner's fixtures.** A project that keeps
   a secret scanner's expected output as test data will always trip a credential rule on its own
   fixtures. That is not a leak and it is not fixable by tuning the pattern.
-- **Agreement is the useful signal.** Across 1,700 TypeScript files in a repository that bans comments,
-  the comment rules found 43 findings, almost all in Python or vendored code. Two independent rule sets
-  agreeing about where the problems *are not* is worth more than agreeing about where they are.
+- **Agreement is the useful signal.** Roughly 1,700 TypeScript files in that tree sat under a policy
+  that bans comments, and the comment rules barely fired in them: the 43 comment findings were almost
+  all in Python or vendored code. Two independent rule sets agreeing about where the problems *are not*
+  is worth more than agreeing about where they are.
 
 ## Your tools, as gates
 
@@ -269,7 +269,7 @@ type stripping. A repository that installs SlopBuster installs zero transitive p
 ## Development
 
 ```bash
-node --test "test/**/*.test.ts"      # 240 tests
+node --test "test/**/*.test.ts"      # 252 tests
 node bin/slopbuster.ts check         # the gate, on this repo
 node bin/slopbuster.ts doctor        # what is installed and what is not
 ```
