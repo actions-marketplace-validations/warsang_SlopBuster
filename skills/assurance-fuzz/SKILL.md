@@ -53,7 +53,7 @@ Deleting the test makes `slopbuster assurance` red. A parser that throws on `nul
 ## Boundary
 
 This proves the parser does not crash and does not silently pass. It does not prove the parser interprets
-anything correctly. Correctness needs an oracle, which is a different artefact.
+anything correctly. Correctness needs an oracle, which is a different artifact.
 
 ## Set it up
 

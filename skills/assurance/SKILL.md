@@ -44,10 +44,10 @@ four are not, but all six need a decision, so all six have a skill.
 ## One sub-agent per adopted lane
 
 Give the sub-agent the lane skill, the paths in scope, and nothing about what you expect it to
-conclude. It is finished when the artefact exists **and something fails when the artefact is deleted**.
-An artefact nobody checks is a paragraph in a design doc with extra steps.
+conclude. It is finished when the artifact exists **and something fails when the artifact is deleted**.
+An artifact nobody checks is a paragraph in a design doc with extra steps.
 
-Then hand the artefact to a reviewer that did not watch it being built. The vendored EGM protocol at
+Then hand the artifact to a reviewer that did not watch it being built. The vendored EGM protocol at
 `vendor/elephant-goldfish-model/skills/egm-review/SKILL.md` is what that reviewer uses. If no separate
 context is available, say so instead of calling it a review.
 
@@ -57,7 +57,7 @@ context is available, say so instead of calling it a review.
 
    Know what the ledger actually verifies, because it is less than it looks: evidence paths are checked
    for existence only, a waived or debt lane is not re-examined, and an adapter whose `detect` names the
-   artefact it produces is *skipped* when that artefact is deleted, which passes. That is why the
+   artifact it produces is *skipped* when that artifact is deleted, which passes. That is why the
    acceptance test in each lane is "the suite or the checker goes red", not "the file is gone".
 2. **Never widen a waiver to close a lane.** A waiver says the risk does not apply here. If it does apply
    and the work is not done, the honest output is a red line, not a sentence.

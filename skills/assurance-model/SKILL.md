@@ -22,7 +22,7 @@ that is a complete answer, not a shortcut.
 
 ## When you adopt
 
-The artefact is a model, its config, the invariant written as one sentence, and a command that checks it.
+The artifact is a model, its config, the invariant written as one sentence, and a command that checks it.
 
 Record it under the `assurance` key, which is where lanes live — a bare `"model": {...}` at the top level
 is rejected as an unknown key:

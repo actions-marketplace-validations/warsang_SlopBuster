@@ -2,53 +2,169 @@
 
 # SlopBuster
 
-SlopBuster scores a repository from 0 to 100 and writes the score down. A later change may not take it
-down.
+A repository can pass every linter and still be wrong in the ways that cost money. A retry drains the
+queue twice under load. A parser throws on the input nobody typed. The frontend and the backend disagree
+about a field name and only the browser notices. The suite goes green when you delete the logic. Linters
+see shapes, and those failures live in behaviour that nobody wrote down.
 
-It reads the shapes that AI-written code fails at while a reviewer is looking somewhere else: a comment
-standing in for code nobody wrote, a test that asserts nothing, an empty `catch` beside the log line
-that would have explained the failure, the same twenty lines pasted into a third file.
+SlopBuster is a working method for that second half. Twelve capabilities describe what a project of your
+shape needs, and each one carries a runbook an agent follows: the artifact to create, a TypeScript track,
+a Python track, and the command that proves the result. SlopBuster records which capabilities are proven
+and fails a run that claims one without proof.
+
+Underneath sits the cheap layer: 24 rules for the shapes AI-written code fails at, and 15 presets that
+wrap the tools a project already uses. They feed one score, written to a file, that a later change may
+not take down.
+
+Node 22.18 or newer. No dependencies and no build step: the engine is TypeScript that Node runs directly.
 
 [![ci](https://github.com/warsang/SlopBuster/actions/workflows/ci.yml/badge.svg)](https://github.com/warsang/SlopBuster/actions/workflows/ci.yml)
 [MIT](LICENSE) · [docs](#docs) · [cyber.merovea.tech](https://cyber.merovea.tech)
 
-## How it decides
-
-Two sources feed one number:
-
-- 24 built-in rules for the shapes above. Each has an id, a written reason, and a fix, so a finding can
-  be argued with.
-- adapters around the tools you already have: ESLint, `tsc`, `node --test`, Ruff, mypy, clippy, `go vet`,
-  ShellCheck, Semgrep, gitleaks, actionlint, [desloppify](https://github.com/peteromallet/desloppify), or
-  any command that prints `file:line: message` or exits non-zero.
-
-Every finding ends up in the baseline as a counted entry, or as an exemption with a written reason, or
-it fails the run. There is no comment that silences a rule, because nothing in a comment can be reviewed.
-
 ```mermaid
 flowchart LR
-  A[Code lands] --> B[slopbuster check]
-  B --> C{Score at or above<br/>the floor and the baseline?}
-  C -->|yes| D[Exit 0]
-  C -->|no| E[Findings, each with a rule id and a fix]
-  E --> F[Fix the code]
-  F --> B
+  A[An agent reads<br/>one runbook] --> B[Creates the artifact]
+  B --> C[Writes the check command]
+  C --> D[slopbuster pipeline]
+  D -->|check exits 0| E[proven]
+  D -->|check fails or the artifact is gone| F[broken]
+  F --> C
 ```
+
+## The twelve capabilities
+
+Each one settles a question, and a runbook says how to answer it in your language.
+
+| Capability | The question it settles | What proves it |
+| --- | --- | --- |
+| planning | was this change argued before it was written? | the review protocol, and a record for each risky change |
+| policy | does this project have rules of its own? | a project rule, plus a fixture that must fire on it |
+| tooling | do the linters and type checkers run on every change? | a `doctor --require` run over the tools the project uses |
+| contract | can the frontend and the backend disagree about a field? | a schema the server owns, and a check that regenerates the client |
+| ontology | are the domain concepts written down once? | a glossary, branded types, and invariant rules |
+| statechart | does a stateful feature have a model? | a machine definition, and tests that walk it |
+| fuzz | what happens on hostile input? | a property suite, and a target over the parser |
+| mutation | would a wrong line fail a test? | a mutation score above a floor |
+| dst | does the system survive a hostile clock? | a harness that owns the clock, the scheduler and the network |
+| model | does the lifecycle hold under interleaving? | a model, and a bounded search that finished |
+| chaos | what does it do when a dependency vanishes? | a fault-injection suite that removes each one |
+| inventory | is every claimed concept checkable? | the ledger pairing each concept with its check |
+
+Six of these are the deep-risk lanes this project started from: mutation, fuzz, model, dst, chaos and
+inventory. They answer risks the code already carries. The other six arrive earlier, when whole families
+of defect can still be kept out of the code.
+
+Every capability has a runbook under `skills/`, and [skills/pipeline/SKILL.md](skills/pipeline/SKILL.md)
+routes to all twelve. An agent that installs one skill gets the map; an agent that installs all of them
+can take a repository from nothing to a pipeline that proves itself.
+
+## How a capability becomes proven
+
+A capability is declared in `slopbuster.config.json` with the artifacts it produces and a command that
+fails without them:
+
+```json
+{
+  "pipeline": {
+    "required": ["tooling", "contract"],
+    "tooling": {
+      "evidence": ["eslint.config.mjs", "tsconfig.json"],
+      "check": ["node", "scripts/check-tooling.mjs"]
+    },
+    "contract": {
+      "evidence": ["contract/openapi.yaml"],
+      "check": ["node", "scripts/check-contract.mjs"]
+    },
+    "mutation": {
+      "debt": "Stryker is not installed yet, and the suite has never been measured against injected faults."
+    }
+  }
+}
+```
+
+`check` is an argv array, so the same config behaves the same on every platform. It has to exit non-zero
+when the artifact is deleted or stops working. A check that passes with the artifact removed proves
+nothing, and it is worse than no check at all, because it will be trusted.
+
+| State | Meaning | Fails a required capability |
+| --- | --- | --- |
+| missing | no entry in config | yes |
+| scaffolded | the artifact exists, and nothing checks it | yes |
+| proven | the artifact exists and the check exits 0 | no |
+| broken | it was declared and is now gone, or the check failed | yes |
+| waived | the capability does not apply, with a written reason | no |
+| debt | it applies and the work is not done, with a written reason | yes |
+
+A waiver is a claim about the code. Debt is a note about work you have not done. The tool enforces that
+the sentence exists and runs to eight words; a reviewer decides whether it is true.
+
+| Command | What it settles |
+| --- | --- |
+| `slopbuster check` | a required capability is declared, and its evidence exists |
+| `slopbuster check --tier deep` | the same, and every declared check command passes |
+| `slopbuster pipeline` | all twelve, each with its state, and the check for every required one |
+| `slopbuster doctor --require a,b` | the named tools are `ready`, where `marker` counts as a failure |
+
+That split is deliberate. A mutation run or a model check takes minutes, so it belongs in the nightly
+job. A check too slow to run is a check that gets deleted.
+
+Five rows from a project partway through:
+
+```text
+pipeline  12 capabilities · 2 required
+
+ * tooling     proven       eslint.config.mjs, tsconfig.json · check passed: node scripts/check-tooling.mjs
+ * contract    proven       contract/openapi.yaml · check passed: node scripts/check-contract.mjs
+   fuzz        missing      not classified. It asks: What happens to the parser when the input is hostile rather than typical?
+   mutation    debt         Stryker is not installed yet, and the suite has never been measured against injected faults.
+
+2 proven · 0 problem(s) among the required ones
+```
+
+## What each runbook puts in place
+
+Each runbook names the tools, the file to create, the command that proves it, and the trap that makes the
+check worthless if you get it wrong. A repository follows one track per capability.
+
+| Capability | TypeScript track | Python track |
+| --- | --- | --- |
+| planning | ponytail's `shortcut:` markers, Specular's finding format, the review protocol | the same |
+| policy | a rule in `slopbuster.config.json`, plus a fixture that must fire | the same |
+| tooling | ESLint, `tsc --noEmit`, gitleaks | Ruff, mypy, gitleaks |
+| contract | openapi-typescript, or ts-rest and oRPC where the server is TypeScript too | pydantic models, `app.openapi()`, a regenerated client |
+| ontology | branded types, and SB701 invariants that read the glossary | `NewType` or pydantic models, and the same invariants |
+| statechart | xstate, with `@xstate/test` walking the machine | python-statemachine, with pytest walking it |
+| fuzz | fast-check over the parser boundary | Hypothesis over the same boundary |
+| mutation | Stryker, with a floor that fails the build | mutmut, with the same floor |
+| dst | a harness that owns the clock, the scheduler and the network | the same |
+| model | TLA+ and TLC on the lifecycle that matters | TLA+ and TLC, since the model describes both |
+| chaos | fault injection that removes one dependency at a time | the same |
+| inventory | the ledger, and a check that reads it | the same |
 
 ## Getting started
 
-Node 22.18 or newer. No dependencies and no build step: the engine is TypeScript that Node runs directly.
-
-From a checkout of this repository:
+```mermaid
+flowchart TD
+  I[slopbuster init] --> B[slopbuster baseline]
+  B --> C[slopbuster check]
+  C --> P[slopbuster pipeline]
+  P --> R{Which capabilities<br/>apply here?}
+  R -->|required| A[Hand the runbook to an agent]
+  A --> V[Declare evidence<br/>and a check]
+  V --> P
+  R -->|does not apply| W[Waive it in one sentence]
+  W --> P
+```
 
 ```bash
 node bin/slopbuster.ts init        # config, CI workflow, agent snippet
 node bin/slopbuster.ts baseline    # record where the score starts
-node bin/slopbuster.ts check       # run it
+node bin/slopbuster.ts check       # run the rules and the adapters
+node bin/slopbuster.ts pipeline    # the twelve capabilities, and their state
 ```
 
-Installed as a dependency, the same three are `npx slopbuster init`, `npx slopbuster baseline` and
-`npx slopbuster check`.
+Installed as a dependency, the same four are `npx slopbuster init`, `npx slopbuster baseline`,
+`npx slopbuster check` and `npx slopbuster pipeline`.
 
 `init` writes `slopbuster.config.json`, `.github/workflows/slopbuster.yml`, `.slopbuster/AGENTS.snippet.md`,
 and an `AGENTS.md` when the repository does not have one. `baseline` writes `slopbuster.baseline.json`,
@@ -72,10 +188,24 @@ Verdict  FAIL
   score 88.4 is below the 90 floor.
 ```
 
-Run `slopbuster doctor` when a tool you expected reports `skip`. It separates a tool that is installed
-and ready from one whose config exists while the binary does not.
+Then pick the capabilities your project needs, open the runbook, and give it to the agent that is writing
+the code. `slopbuster doctor` answers the other half of the question: which tools are installed and which
+are config files with no binary behind them.
 
-## The four numbers
+## The score underneath
+
+The twelve capabilities describe machinery. The score describes the code in front of you, and it comes
+from two sources:
+
+- 24 built-in rules for the shapes above. Each has an id, a written reason, and a fix, so a finding can
+  be argued with.
+- 15 adapter presets for the tools a project already has: ESLint, Biome, `tsc`, `node --test`, Ruff, mypy,
+  `go vet`, clippy, ShellCheck, Semgrep, gitleaks, actionlint,
+  [desloppify](https://github.com/peteromallet/desloppify), and Specular's findings file. An adapter of
+  your own is a command that prints `file:line: message` or exits non-zero.
+
+Every finding ends up in the baseline as a counted entry, or as an exemption with a written reason, or it
+fails the run. There is no comment that silences a rule, because nothing in a comment can be reviewed.
 
 ```mermaid
 flowchart TD
@@ -149,23 +279,30 @@ heavy to invoke on every push still counts.
 
 ## Use it from an agent
 
-### The skill
+### The skills
 
-`skills/slopbuster/SKILL.md` tells an agent what it may do while the check is red: fix the rule, never add
-a suppression, never edit the baseline, paste real output before claiming the work is done.
+The runbooks are skills. Each one states the question, the artifact, the two tracks and the command that
+fails until the work is done, so an agent can follow it without inventing the shape of the result.
 
 ```bash
 mkdir -p .claude/skills
-cp -r /path/to/SlopBuster/skills/slopbuster .claude/skills/
+cp -r /path/to/SlopBuster/skills/pipeline .claude/skills/
+cp -r /path/to/SlopBuster/skills/pipeline-contract .claude/skills/   # one runbook per capability you need
+cp -r /path/to/SlopBuster/skills/slopbuster .claude/skills/          # what to do while a run is red
 ```
 
-Any agent that reads `SKILL.md` files can use it. Hermes takes the repository itself as a tap:
+| Skill | When an agent reads it |
+| --- | --- |
+| `skills/pipeline/` | before touching a project's quality setup: the twelve, their order, the states |
+| `skills/pipeline-*` | one capability at a time, from plan to a check command that passes |
+| `skills/assurance/` | a deep lane is claimed and the evidence needs checking |
+| `skills/slopbuster/` | a run is red and the agent has to fix the code rather than the report |
+
+Any agent that reads `SKILL.md` files can use them. Hermes takes the repository itself as a tap:
 
 ```bash
 hermes skills tap add warsang/SlopBuster
 ```
-
-`skills/assurance/` holds six more, one per deep lane, and each states what evidence that lane needs.
 
 ### The MCP server
 
@@ -186,18 +323,22 @@ client that reads that file finds the server already pointed at the checkout.
 
 | Tool | Answers |
 | --- | --- |
+| `slop_pipeline` | which of the twelve are proven, scaffolded, missing or carried as debt |
 | `slop_check` | the full run: verdict, score, findings grouped by rule with the fix for each |
 | `slop_score` | one line with the score and the verdict, built-in rules only |
 | `slop_rules` | every rule with its class, weight and severity |
 | `slop_explain` | what one rule detects, why, and how to fix it |
 | `slop_assurance` | the six risk lanes and which of them are answered |
-| `slop_pipeline` | the twelve setup capabilities, their state, and the artefact each one needs |
 
 ```mermaid
 sequenceDiagram
   participant Agent
   participant MCP as slopbuster-mcp
   participant Engine as engine
+  Agent->>MCP: tools/call slop_pipeline
+  MCP->>Engine: read config, stat evidence
+  Engine-->>MCP: twelve rows with state
+  MCP-->>Agent: which runbook to open next
   Agent->>MCP: tools/call slop_check
   MCP->>Engine: rules and adapters
   Engine-->>MCP: score, verdict, findings
@@ -214,50 +355,6 @@ A call and its answer:
 score 93.5 / 100 · verdict fail · floor 90 · baseline none
 ```
 
-## The deep lanes, and the pipeline around them
-
-Sloppy code is half the problem. The other half is a system that is wrong in a way no linter sees: a
-retry that drains a queue twice, a parser that throws on hostile input, a suite that passes when you
-delete the logic.
-
-Those need mutation testing, property tests, models, simulation and fault injection, and none of them
-belong inside a linter. So SlopBuster carries a ledger: six risk lanes, each answered with evidence that
-still exists or waived with a reason someone can argue with. An unanswered lane fails.
-
-```bash
-slopbuster assurance          # every lane: evidence, waiver, debt, or missing
-slopbuster check --tier deep  # the checks too slow for a pull request
-```
-
-The ledger records what you did. The twelve **pipeline capabilities** are what an agent sets up in the
-first place, each with a runbook that carries a TypeScript and a Python track:
-
-| Capability | The question it settles |
-| --- | --- |
-| planning | was this argued before it was written? |
-| policy | does this project have rules of its own? |
-| tooling | does the language toolchain run on every change? |
-| contract | can the frontend and the backend disagree about a field? |
-| ontology | are the domain concepts written down once? |
-| statechart | does a stateful feature have a model? |
-| fuzz | what happens on hostile input? |
-| mutation | would a wrong line fail a test? |
-| dst | does it survive a hostile clock? |
-| model | does the lifecycle hold under interleaving? |
-| chaos | what if a dependency vanishes? |
-| inventory | is every claimed concept checkable? |
-
-A required capability needs an artifact and a command that fails without it. `proven` and `scaffolded` are
-different states, and the difference is whether anything would notice the artifact going away.
-
-```bash
-slopbuster pipeline            # all twelve, and the check for each required one
-slopbuster doctor --require eslint,tsc   # fails when a tool is a config file with no binary
-```
-
-[The pipeline layer](docs/pipeline.md) has the states, the declaration format and the order to adopt them
-in. [Deep assurance](docs/assurance.md) covers the six lanes and what each needs from an agent.
-
 ## Built on other people's formats
 
 Three projects are consumed rather than reimplemented, each for a format it defines, each vendored
@@ -265,7 +362,7 @@ byte for byte at a pinned commit:
 
 - ponytail (MIT): the `shortcut: <ceiling>, <trigger>` marker and its `no-trigger` flag, in SB104.
 - Specular (Apache-2.0): the `spec/findings.json` schema, read by an artifact adapter.
-- elephant-goldfish-model (Apache-2.0): the design-review protocol, used by the agent.
+- elephant-goldfish-model (Apache-2.0): the design-review protocol, used by the planning runbook.
 
 ```bash
 slopbuster upstream   # fails on a hash mismatch, an unlisted file, or a wiring that vanished
@@ -273,11 +370,12 @@ slopbuster upstream   # fails on a hash mismatch, an unlisted file, or a wiring 
 
 [Upstreams](docs/upstreams.md) has the pins. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) has the licences.
 
-## What it can find in a real run
+## What the rules find in a real run
 
-One run over a mature tree of roughly 2,300 TypeScript and Python files. That tree already had its own
-lint policy, a comment ban, a suppression ledger and a code-health floor, so this is what a second
-opinion looks like. No config, no baseline, rules only:
+This is the cheap layer on its own, which is the part a stranger reads first and then over-trusts. One run
+over a mature tree of roughly 2,300 TypeScript and Python files. That tree already had its own lint
+policy, a comment ban, a suppression ledger and a code-health floor, so this is what a second opinion
+looks like. No config, no baseline, rules only:
 
 ```
 2315 files in scope · 6.4s · 586 findings · score 50.9 · FAIL
@@ -301,8 +399,12 @@ under [Known limits](#known-limits) so each new user does not rediscover them.
 
 None of the 586 findings was a bug. The scariest clusters were opened and read: the "hardcoded secret"
 was a fallback that throws outside development, the empty catch degraded to "unknown", and the "leaked"
-credentials were a secret scanner's own expected-output fixtures. These rules describe the shape of the
-code, and code can have the wrong shape and still work. Correctness is the deep lanes' problem.
+credentials were a secret scanner's own expected-output fixtures.
+
+That result is the argument for the twelve capabilities. Rules describe the shape of code, and code can
+have the wrong shape and still work. The empty catch beside the audit-log write is a hundred times more
+convincing when a chaos run removes the audit service and shows what the caller receives. Correctness
+belongs to the lanes, and the score is what keeps the cheap layer honest.
 
 Two things to know before you read your own first report:
 
@@ -334,6 +436,8 @@ Written down from the run above, so you can calibrate before you trust a number.
 - The built-in rules read six languages. Anything else is a blind spot until you declare it under
   `dialects`. A tree where nothing is readable is an error, and partial coverage appears under **Not
   checked**. See [Languages](docs/languages.md).
+- The pipeline layer checks that a capability is declared and that its command exits 0. It cannot judge
+  whether the artifact is any good: a bad contract schema still passes if the client is generated from it.
 - A finding points at a shape. Someone still has to read the code and decide.
 
 ## Exit codes
@@ -349,28 +453,32 @@ Written down from the run above, so you can calibrate before you trust a number.
 
 | Page | What it answers |
 | --- | --- |
+| [Pipeline](docs/pipeline.md) | the twelve capabilities, the six states, and the order to adopt them |
+| [Deep assurance](docs/assurance.md) | the six risk lanes and what each needs from an agent |
 | [Principles](docs/principles.md) | the thirteen rules the design follows, and where each came from |
 | [Rules](docs/rules.md) | every rule, its reason, its options, and what is not checked |
 | [Languages](docs/languages.md) | which languages are read, how to declare another, what a blind spot does |
 | [Scoring](docs/scoring.md) | the arithmetic behind the score and the verdict |
 | [Checks and adapters](docs/gates.md) | adapters, parse modes, artifact sources and floors |
-| [Deep assurance](docs/assurance.md) | the six risk lanes and what each needs from an agent |
-| [Pipeline](docs/pipeline.md) | the twelve capabilities, the six states, and the order to adopt them |
 | [Upstreams](docs/upstreams.md) | what is vendored, from which commit, and why the files are copied |
 | [Integration](docs/integration.md) | CI, hooks, agents, monorepos |
-| [skills/](skills/) | the agent skills, one per deep lane |
+| [skills/](skills/) | the runbooks, one per capability, and the skills that map them |
 
 ## Development
 
 ```bash
-node --test "test/**/*.test.ts"   # rules, baseline states, CLI, MCP
+node --test "test/**/*.test.ts"   # rules, baseline states, pipeline, CLI, MCP
 node bin/slopbuster.ts check      # this repository, on itself
+node bin/slopbuster.ts pipeline   # this repository's own capabilities
 node bin/slopbuster.ts doctor     # what is installed and what is not
 ```
 
 This repository runs its own check on itself, with one recorded exemption: the file that defines the
 detectors contains the phrases they look for. That exemption sits in `slopbuster.baseline.json` with its
 reason, and it is the only one.
+
+It also declares one capability of its own, `tooling`, checked by
+`slopbuster doctor --require eslint,tsc`, which is why `slopbuster pipeline` reports it as proven.
 
 ## License
 

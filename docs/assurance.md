@@ -112,10 +112,10 @@ are `missing` or `waived`, and decides per lane: adopt, or keep the waiver and s
 writes the decision into the config, which is the only place it can be inspected later.
 
 **One sub-agent per lane that is being adopted.** Give it the lane question, the paths in scope, and the
-artefact it must produce. It is done when the artefact exists and something fails if the artefact is
+artifact it must produce. It is done when the artifact exists and something fails if the artifact is
 deleted:
 
-| Lane | The artefact | What must fail if it rots |
+| Lane | The artifact | What must fail if it rots |
 |---|---|---|
 | `mutation` | a deep adapter with a floor | the nightly run, on the score |
 | `fuzz` | a test feeding hostile input to every parser | the suite, on a throw |
@@ -124,7 +124,7 @@ deleted:
 | `chaos` | the fault injected and the expected degradation | the nightly run, on the assertion |
 | `inventory` | the concept list, each entry pointing at a check | the count floor, when a concept disappears |
 
-**The reviewer** gets the artefact and the lane question, and nothing about how it was produced. That
+**The reviewer** gets the artifact and the lane question, and nothing about how it was produced. That
 is the fresh-eyes rule from the vendored EGM protocol
 ([`vendor/elephant-goldfish-model/skills/egm-review/SKILL.md`](../vendor/elephant-goldfish-model/skills/egm-review/SKILL.md)):
 a reviewer who watched the work being done reviews the intent, not the result.

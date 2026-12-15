@@ -41,7 +41,7 @@ export const CAPABILITY_QUESTIONS: Readonly<Record<PipelineCapability, string>> 
   inventory: 'Is every concept the project claims to handle actually covered by something checkable?',
 };
 
-export const CAPABILITY_ARTEFACTS: Readonly<Record<PipelineCapability, string>> = {
+export const CAPABILITY_ARTIFACTS: Readonly<Record<PipelineCapability, string>> = {
   planning: 'the vendored review protocol, plus a recorded review per risky change',
   policy: 'a config of project rules and the fixtures that prove each one fires',
   tooling: 'adapter entries for the language tools, and a clean run of each',
@@ -199,7 +199,7 @@ function requiredButEmpty(id: PipelineCapability, reason: string): RatchetViolat
     kind: 'new',
     message:
       `the ${id} capability is required and ${reason}, so nothing proves it exists. ` +
-      `It needs ${CAPABILITY_ARTEFACTS[id]}, declared under "pipeline" with evidence and a check.`,
+      `It needs ${CAPABILITY_ARTIFACTS[id]}, declared under "pipeline" with evidence and a check.`,
   };
 }
 
@@ -238,23 +238,23 @@ function classifyCapability(input: ClassifyInput): Classified {
       },
     };
   }
-  const artefact = entry.evidence.join(', ');
+  const artifact = entry.evidence.join(', ');
   if (entry.check === undefined) {
-    const detail = `${artefact} exists, and no check is declared, so nothing shows it works`;
+    const detail = `${artifact} exists, and no check is declared, so nothing shows it works`;
     const violation: RatchetViolation | null = required.has(id)
       ? requiredButEmpty(id, 'only scaffolded')
       : null;
     return { row: row('scaffolded', detail), violation };
   }
   if (!runChecks) {
-    return { row: row('scaffolded', `${artefact} exists; the check was not run in this pass`), violation: null };
+    return { row: row('scaffolded', `${artifact} exists; the check was not run in this pass`), violation: null };
   }
   const outcome = exec(entry.check, root);
   if (outcome.ok) {
-    return { row: row('proven', `${artefact} · check passed: ${entry.check.join(' ')}`), violation: null };
+    return { row: row('proven', `${artifact} · check passed: ${entry.check.join(' ')}`), violation: null };
   }
   return {
-    row: row('broken', `${artefact} · check failed: ${outcome.output}`),
+    row: row('broken', `${artifact} · check failed: ${outcome.output}`),
     violation: {
       rule: 'pipeline',
       file: CONFIG_FILE,

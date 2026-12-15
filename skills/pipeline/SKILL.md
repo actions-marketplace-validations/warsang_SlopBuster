@@ -46,8 +46,8 @@ Six states, and only one of them counts:
 | State | Meaning | Fails a required capability |
 | --- | --- | --- |
 | missing | no entry in config | yes |
-| scaffolded | the artefact exists, nothing checks it | yes |
-| proven | the artefact exists and the `check` command passes | no |
+| scaffolded | the artifact exists, nothing checks it | yes |
+| proven | the artifact exists and the `check` command passes | no |
 | broken | it was declared and is gone, or its check failed | yes |
 | waived | the capability does not apply, with a reason | no |
 | debt | it applies and the work is not done, with a reason | yes |
@@ -74,7 +74,7 @@ work you intend to do, you have written a false sentence in a config file.
 ```
 
 `check` is an argv array, never a shell string, so it behaves the same on every platform. It must exit
-non-zero when the artefact is deleted or stops working. A check that passes with the artefact removed is
+non-zero when the artifact is deleted or stops working. A check that passes with the artifact removed is
 a decoration, and the next reader will assume it proves something.
 
 ## Prove it, then leave
