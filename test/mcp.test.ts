@@ -92,6 +92,38 @@ test('explain answers with the rule text and rejects a rule that does not exist'
   assert.match(text, /no rule SB999/);
 });
 
+test('pipeline lists every capability and the state of a declared one', async () => {
+  const root = createRepo({
+    'slopbuster.config.json': JSON.stringify({
+      version: 1,
+      minScore: 90,
+      pipeline: { required: ['tooling'], tooling: { evidence: ['tsconfig.json'] } },
+    }),
+    'tsconfig.json': '{}\n',
+    'src/a.ts': 'export const a = 1;\n',
+  });
+  try {
+    const reply = parse(
+      await handleMessage(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: 6,
+          method: 'tools/call',
+          params: { name: 'slop_pipeline', arguments: { path: root } },
+        }),
+      ),
+    );
+    const text = (reply.result?.content as readonly { text: string }[])[0]?.text ?? '';
+    assert.match(text, /tooling\s+scaffolded/);
+    assert.match(text, /contract\s+missing/);
+    assert.match(text, /inventory\s+missing/);
+    assert.match(text, /fail: the tooling capability/);
+    assert.match(text, /pass runChecks to run them/);
+  } finally {
+    removeRepo(root);
+  }
+});
+
 test('the server answers over stdio without writing anything but json to stdout', async () => {
   const root = createRepo({ 'src/a.ts': '// ... existing code ...\nexport const a = 1;\n' });
   try {

@@ -191,6 +191,7 @@ client that reads that file finds the server already pointed at the checkout.
 | `slop_rules` | every rule with its class, weight and severity |
 | `slop_explain` | what one rule detects, why, and how to fix it |
 | `slop_assurance` | the six risk lanes and which of them are answered |
+| `slop_pipeline` | the twelve setup capabilities, their state, and the artefact each one needs |
 
 ```mermaid
 sequenceDiagram

@@ -4,6 +4,7 @@ import { readBaseline } from '../core/baseline.ts';
 import { BASELINE_FILENAME, loadUserConfig, resolveConfig, resolveRoot } from '../core/config.ts';
 import { presetAdapters } from '../core/adapters.ts';
 import { ASSURANCE_LANES, evaluateAssurance } from '../core/assurance.ts';
+import { evaluatePipeline } from '../core/pipeline.ts';
 import { partitionFindings } from '../core/partition.ts';
 import { allRules, rulesById } from '../core/registry.ts';
 import type { Finding, ResolvedConfig, RunResult, Severity, UserConfig } from '../core/types.ts';
@@ -79,6 +80,22 @@ export const TOOL_SPECS: readonly ToolSpec[] = [
     description:
       'Report the six deep-risk lanes: which are backed by evidence, which are waived, which are carried as debt, and which are unanswered. An unanswered lane fails the run.',
     inputSchema: { type: 'object', properties: { path: PATH_PROPERTY }, required: [] },
+  },
+  {
+    name: 'slop_pipeline',
+    description:
+      'Report the twelve pipeline capabilities an agent sets up, such as tooling, contract, fuzz and mutation: which are proven, scaffolded, missing, broken, waived or carried as debt, and the artefact each one needs. Set runChecks to also run the declared check commands, which can take minutes.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        path: PATH_PROPERTY,
+        runChecks: {
+          type: 'boolean',
+          description: 'Run each declared check command. Slower: a mutation run or a model check can take minutes.',
+        },
+      },
+      required: [],
+    },
   },
 ];
 
@@ -252,6 +269,21 @@ function renderAssurance(root: string, config: ResolvedConfig): string {
   return lines.join('\n');
 }
 
+function renderPipeline(root: string, config: ResolvedConfig, runChecks: boolean): string {
+  const report = evaluatePipeline(root, config.pipeline, { runChecks });
+  const lines: string[] = [];
+  for (const row of report.rows) lines.push(`${row.id.padEnd(12)} ${row.status.padEnd(11)} ${row.detail}`);
+  lines.push('');
+  const required = config.pipeline.required;
+  const proven = report.rows.filter((row) => row.status === 'proven').length;
+  lines.push(
+    `${proven} proven · ${report.violations.length} problem(s) among the ${required.length} required`,
+  );
+  if (!runChecks) lines.push('the check commands did not run in this call: pass runChecks to run them');
+  for (const violation of report.violations) lines.push(`fail: ${violation.message}`);
+  return lines.join('\n');
+}
+
 export async function callTool(name: string, args: Readonly<Record<string, unknown>>): Promise<ToolResult> {
   if (name === 'slop_rules') return { text: renderRules(), isError: false };
   if (name === 'slop_explain') {
@@ -262,6 +294,10 @@ export async function callTool(name: string, args: Readonly<Record<string, unkno
   if (name === 'slop_assurance') {
     const { root, config } = load(args);
     return { text: renderAssurance(root, config), isError: false };
+  }
+  if (name === 'slop_pipeline') {
+    const { root, config } = load(args);
+    return { text: renderPipeline(root, config, args.runChecks === true), isError: false };
   }
   const result = await runScan(args);
   if (name === 'slop_score') return { text: renderScore(result), isError: false };

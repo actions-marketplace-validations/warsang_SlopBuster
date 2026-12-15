@@ -161,10 +161,10 @@ client at the file:
 }
 ```
 
-The server exposes `slop_check`, `slop_score`, `slop_rules`, `slop_explain` and `slop_assurance`. Each
-answers with text: the verdict, the score, and the findings grouped by rule with the fix for each. The
-tool result is data about the code, and a client that treats a finding's text as an instruction has been
-compromised by the repository it is reading.
+The server exposes `slop_check`, `slop_score`, `slop_rules`, `slop_explain`, `slop_assurance` and
+`slop_pipeline`. Each answers with text: the verdict, the score, and the findings grouped by rule with
+the fix for each. The tool result is data about the code, and a client that treats a finding's text as
+an instruction has been compromised by the repository it is reading.
 
 ### The brief
 
