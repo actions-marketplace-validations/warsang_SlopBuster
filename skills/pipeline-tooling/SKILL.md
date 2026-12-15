@@ -31,6 +31,17 @@ preset into a gate:
    binding, and a config floor below it is rejected at load rather than silently clamped.
 2. **Blocking, or it is advice.** `blocking: true` is what makes the exit code depend on it.
 
+The presets that ship with 0.1.0 are `eslint`, `tsc`, `node-test`, `desloppify-scan`,
+`desloppify-score`, `specular-findings` and `chaos-faults`. `slopbuster doctor` lists the ones this
+repository detects, with the path that made it decide. A tool the project uses that is not on that list,
+such as `semgrep`, `ruff`, `gitleaks` or a second scanner, is an `adapters` entry of your own: a command,
+an argv, and a parse mode, described in [docs/gates.md](../../docs/gates.md#adding-a-tool-that-is-not-on-the-list).
+
+Multi-step tools are the trap. `desloppify` needs a scan before its score exists, so the two presets are
+ordered and the second reads the state the first leaves behind. Any tool with the same shape, a scan that
+writes a report and a second command that reads it, needs the same treatment, or the score adapter runs
+against yesterday's file and reports a green that describes nothing.
+
 ```json
 {
   "id": "eslint",
