@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="SlopBuster">
+  <rect width="128" height="128" rx="26" fill="#15171c"/>
+  <path d="M45 82V56a19 19 0 0 1 38 0v26l-6.4-4.3-6.3 4.3-6.4-4.3-6.3 4.3-6.3-4.3z" fill="#f1f1f2"/>
+  <circle cx="57.5" cy="54" r="3.4" fill="#15171c"/>
+  <circle cx="70.5" cy="54" r="3.4" fill="#15171c"/>
+  <path d="M40 92L88 34" stroke="#e5484d" stroke-width="9" stroke-linecap="round"/>
+</svg>

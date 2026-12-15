@@ -1,12 +1,14 @@
 {
   "name": "slopbuster",
   "version": "0.1.0",
-  "description": "A mechanical, ratcheted quality gate for AI-written code: score the repository and fail the build when the score regresses.",
+  "description": "Score a repository for AI-written slop, with a baseline a change may not drop below. 24 built-in rules plus your own linters, one command, and an MCP server for agents.",
   "keywords": [
     "ai",
     "code-quality",
     "lint",
-    "gate",
+    "mcp",
+    "mcp-server",
+    "agent-skills",
     "ci",
     "agents",
     "technical-debt",
@@ -19,7 +21,8 @@
     "node": ">=22.18"
   },
   "bin": {
-    "slopbuster": "./bin/slopbuster.ts"
+    "slopbuster": "./bin/slopbuster.ts",
+    "slopbuster-mcp": "./bin/slopbuster-mcp.ts"
   },
   "exports": {
     ".": "./src/index.ts",
@@ -29,6 +32,7 @@
     "bin",
     "src",
     "schema",
+    "assets",
     "skills",
     "integrations",
     "docs",

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "slopbuster": {
+      "command": "node",
+      "args": ["./bin/slopbuster-mcp.ts"]
+    }
+  }
+}

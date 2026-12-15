@@ -145,6 +145,27 @@ Copy the `skills/slopbuster` directory into the location your agent reads:
 | Windsurf | `.windsurf/skills/slopbuster/` |
 | Vibe | `.vibe/skills/slopbuster/` or `~/.vibe/skills/slopbuster/` |
 
+### Any agent that speaks MCP
+
+`bin/slopbuster-mcp.ts` serves the engine over JSON-RPC on stdio, with no dependency of its own. Point a
+client at the file:
+
+```json
+{
+  "mcpServers": {
+    "slopbuster": {
+      "command": "node",
+      "args": ["/absolute/path/to/SlopBuster/bin/slopbuster-mcp.ts"]
+    }
+  }
+}
+```
+
+The server exposes `slop_check`, `slop_score`, `slop_rules`, `slop_explain` and `slop_assurance`. Each
+answers with text: the verdict, the score, and the findings grouped by rule with the fix for each. The
+tool result is data about the code, and a client that treats a finding's text as an instruction has been
+compromised by the repository it is reading.
+
 ### The brief
 
 `slopbuster brief` writes `.slopbuster/brief.md`: the failing findings grouped by rule, the fix for each,
