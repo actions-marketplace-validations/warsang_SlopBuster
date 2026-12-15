@@ -44,3 +44,41 @@ because it does not express the invariant is worse than no model, because it rea
 
 A model proves the model. It says nothing about the code unless you can say, in one line per action, what
 code each action stands for. Write those lines down or the model is fiction.
+
+## Set it up
+
+**Any language, TLA+ or Alloy.** Download `tla2tools.jar`, then model the smallest protocol that can lose
+data: the queue drain, the lease, the double submit.
+
+```tla
+---- MODULE Retry ----
+EXTENDS Naturals
+VARIABLES attempts, captured, sent
+
+Init == attempts = 0 /\ captured = {} /\ sent = 0
+Attempt == attempts < 2 /\ attempts' = attempts + 1
+           /\ captured' = captured \union {attempts} /\ UNCHANGED sent
+Capture == \E i \in captured : sent' = sent + 1
+           /\ captured' = captured \ {i} /\ UNCHANGED attempts
+
+Invariant == sent <= attempts
+====
+```
+
+`tlc -config Retry.cfg Retry.tla` searches the bounded state space and prints a trace when the invariant
+breaks. Check the model in, and check the code still follows it: a test per action, named after it.
+
+**Statecharts first.** If the system has no model yet, do the statechart runbook before this one. The
+machine tells you which invariant is worth two hours of TLC.
+
+```json
+{
+  "model": {
+    "evidence": ["spec/Retry.tla", "spec/Retry.cfg"],
+    "check": ["java", "-jar", "spec/tla2tools.jar", "-config", "spec/Retry.cfg", "spec/Retry.tla"]
+  }
+}
+```
+
+Trap: a model that passes because the bound was one. Print the number of states explored, and re-run with
+a larger bound before believing the result.

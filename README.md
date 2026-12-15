@@ -213,22 +213,49 @@ A call and its answer:
 score 93.5 / 100 · verdict fail · floor 90 · baseline none
 ```
 
-## The deep lanes
+## The deep lanes, and the pipeline around them
 
 Sloppy code is half the problem. The other half is a system that is wrong in a way no linter sees: a
 retry that drains a queue twice, a parser that throws on hostile input, a suite that passes when you
 delete the logic.
 
 Those need mutation testing, property tests, models, simulation and fault injection, and none of them
-belong inside a linter. So SlopBuster carries the ledger instead: six risk lanes, each answered with
-evidence that still exists or waived with a reason someone can argue with. An unanswered lane fails.
+belong inside a linter. So SlopBuster carries a ledger: six risk lanes, each answered with evidence that
+still exists or waived with a reason someone can argue with. An unanswered lane fails.
 
 ```bash
 slopbuster assurance          # every lane: evidence, waiver, debt, or missing
 slopbuster check --tier deep  # the checks too slow for a pull request
 ```
 
-[Deep assurance](docs/assurance.md) covers what each lane needs and which of the six are mechanical.
+The ledger records what you did. The twelve **pipeline capabilities** are what an agent sets up in the
+first place, each with a runbook that carries a TypeScript and a Python track:
+
+| Capability | The question it settles |
+| --- | --- |
+| planning | was this argued before it was written? |
+| policy | does this project have rules of its own? |
+| tooling | does the language toolchain run on every change? |
+| contract | can the frontend and the backend disagree about a field? |
+| ontology | are the domain concepts written down once? |
+| statechart | does a stateful feature have a model? |
+| fuzz | what happens on hostile input? |
+| mutation | would a wrong line fail a test? |
+| dst | does it survive a hostile clock? |
+| model | does the lifecycle hold under interleaving? |
+| chaos | what if a dependency vanishes? |
+| inventory | is every claimed concept checkable? |
+
+A required capability needs an artifact and a command that fails without it. `proven` and `scaffolded` are
+different states, and the difference is whether anything would notice the artifact going away.
+
+```bash
+slopbuster pipeline            # all twelve, and the check for each required one
+slopbuster doctor --require eslint,tsc   # fails when a tool is a config file with no binary
+```
+
+[The pipeline layer](docs/pipeline.md) has the states, the declaration format and the order to adopt them
+in. [Deep assurance](docs/assurance.md) covers the six lanes and what each needs from an agent.
 
 ## Built on other people's formats
 
@@ -327,6 +354,7 @@ Written down from the run above, so you can calibrate before you trust a number.
 | [Scoring](docs/scoring.md) | the arithmetic behind the score and the verdict |
 | [Checks and adapters](docs/gates.md) | adapters, parse modes, artifact sources and floors |
 | [Deep assurance](docs/assurance.md) | the six risk lanes and what each needs from an agent |
+| [Pipeline](docs/pipeline.md) | the twelve capabilities, the six states, and the order to adopt them |
 | [Upstreams](docs/upstreams.md) | what is vendored, from which commit, and why the files are copied |
 | [Integration](docs/integration.md) | CI, hooks, agents, monorepos |
 | [skills/](skills/) | the agent skills, one per deep lane |

@@ -219,5 +219,23 @@
       ]
     }
   },
-  "invariants": []
+  "invariants": [],
+  "pipeline": {
+    "required": [
+      "tooling"
+    ],
+    "tooling": {
+      "evidence": [
+        "eslint.config.mjs",
+        "tsconfig.json"
+      ],
+      "check": [
+        "node",
+        "bin/slopbuster.ts",
+        "doctor",
+        "--require",
+        "eslint,tsc"
+      ]
+    }
+  }
 }

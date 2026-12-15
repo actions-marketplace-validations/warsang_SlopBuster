@@ -3,6 +3,7 @@ import { isAbsolute, join, resolve } from 'node:path';
 import process from 'node:process';
 import { ConfigError } from './errors.ts';
 import { parseAssuranceLanes } from './assurance.ts';
+import { emptyPipeline, parsePipeline } from './pipeline.ts';
 import type {
   AdapterSpec,
   Dialect,
@@ -76,6 +77,7 @@ const TOP_LEVEL_KEYS: readonly string[] = [
   'customGates',
   'requiredChecks',
   'assurance',
+  'pipeline',
   'maxDuplicateBlockLines',
   'minimumDuplicateBlockLines',
   'report',
@@ -451,6 +453,7 @@ export function validateUserConfig(raw: unknown, source: string): UserConfig {
   }
   const value = raw as Record<string, unknown>;
   assertKnownKeys(value, TOP_LEVEL_KEYS, source);
+  if (value.pipeline !== undefined) parsePipeline(value.pipeline);
   return {
     version: value.version === undefined ? 1 : finiteNumber(value.version, 'version', 1, 1, 1000),
     minScore: value.minScore === undefined ? undefined : finiteNumber(value.minScore, 'minScore', 90, 0, 100),
@@ -468,6 +471,7 @@ export function validateUserConfig(raw: unknown, source: string): UserConfig {
     customGates: stringList(value.customGates, 'customGates', []),
     requiredChecks: stringList(value.requiredChecks, 'requiredChecks', []),
     assurance: value.assurance === undefined ? undefined : parseAssuranceLanes(value.assurance),
+    pipeline: value.pipeline === undefined ? undefined : (value.pipeline as Readonly<Record<string, unknown>>),
     maxDuplicateBlockLines:
       value.maxDuplicateBlockLines === undefined
         ? 40
@@ -516,6 +520,7 @@ export function resolveConfig(
     customGates: user.customGates ?? [],
     requiredChecks: user.requiredChecks ?? [],
     assurance: user.assurance ?? {},
+    pipeline: user.pipeline === undefined ? emptyPipeline() : parsePipeline(user.pipeline),
     maxDuplicateBlockLines: user.maxDuplicateBlockLines ?? 40,
     minimumDuplicateBlockLines: user.minimumDuplicateBlockLines ?? 6,
     report: user.report ?? {},

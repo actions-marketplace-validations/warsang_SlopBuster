@@ -9,6 +9,7 @@ import { languageOf, walk } from './walk.ts';
 import { resolveDialect } from './dialects.ts';
 import { emptyBaseline, evaluateRatchet, staleExemptionViolations } from './baseline.ts';
 import { uncoveredScopeViolations } from './integrity.ts';
+import { evaluatePipeline } from './pipeline.ts';
 import { createNativeGate, NATIVE_GATE_ID } from '../gates/native.ts';
 import { createAdapterGate } from '../gates/adapter.ts';
 import type {
@@ -323,6 +324,32 @@ function coverageGapOf(results: readonly GateResult[]): readonly string[] {
   return [`built-in rules skipped ${files} file(s) in ${String(extensions)}; declare those extensions under "dialects" to scan them`];
 }
 
+interface RatchetInput {
+  readonly options: EngineOptions;
+  readonly config: ResolvedConfig;
+  readonly scored: RunResult;
+  readonly scopes: Readonly<Record<string, number>>;
+  readonly results: readonly GateResult[];
+}
+
+function ratchetViolations(input: RatchetInput): readonly RatchetViolation[] {
+  const { options, config, scored, scopes, results } = input;
+  const enforced = options.baseline ?? emptyBaseline(config.minScore);
+  const violations: RatchetViolation[] = [...evaluateRatchet(scored, enforced, config)];
+  violations.push(...scopeFloorViolations({ ...options, config }, scopes, options.baseline));
+  const nativeRan = results.some((result) => result.kind === 'native' && result.status !== 'skip');
+  if (nativeRan && options.ruleFilter === null) {
+    violations.push(
+      ...staleExemptionViolations(options.baseline, new Set(results.flatMap((result) => result.exemptionHits ?? []))),
+    );
+  }
+  violations.push(...uncoveredScopeViolations(config.scopes, scopes));
+  violations.push(
+    ...evaluatePipeline(config.root, config.pipeline, { runChecks: options.tier === 'deep' }).violations,
+  );
+  return violations;
+}
+
 export async function runEngine(options: EngineOptions): Promise<EngineResult> {
   const started = performance.now();
   const config = applyRuleFilter(options.config, options.ruleFilter);
@@ -365,16 +392,7 @@ export async function runEngine(options: EngineOptions): Promise<EngineResult> {
     unverified: [],
   };
 
-  const enforced = options.baseline ?? emptyBaseline(config.minScore);
-  const ratchet: RatchetViolation[] = [...evaluateRatchet(scored, enforced, config)];
-  ratchet.push(...scopeFloorViolations({ ...options, config }, scopes, options.baseline));
-  const nativeRan = results.some((result) => result.kind === 'native' && result.status !== 'skip');
-  if (nativeRan && options.ruleFilter === null) {
-    ratchet.push(
-      ...staleExemptionViolations(options.baseline, new Set(results.flatMap((result) => result.exemptionHits ?? []))),
-    );
-  }
-  ratchet.push(...uncoveredScopeViolations(config.scopes, scopes));
+  const ratchet = ratchetViolations({ options, config, scored, scopes, results });
 
   const decided = decideVerdict({
     results,

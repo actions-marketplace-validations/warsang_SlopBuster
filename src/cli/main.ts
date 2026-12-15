@@ -1,6 +1,6 @@
 import process from 'node:process';
 import { ConfigError, EXIT, UsageError, exitCodeFor } from '../core/errors.ts';
-import { runBrief, runCheck, runDoctor, runExplain, runInit, runAssurance, runMergeGate, runRules, runUpstream } from './commands.ts';
+import { runBrief, runCheck, runDoctor, runExplain, runInit, runAssurance, runMergeGate, runPipeline, runRules, runUpstream } from './commands.ts';
 import { HELP, parseArgs } from './parse.ts';
 import { toolVersion } from './version.ts';
 import '../rules/index.ts';
@@ -17,6 +17,7 @@ const COMMANDS: ReadonlySet<string> = new Set([
   'upstream',
   'merge-gate',
   'assurance',
+  'pipeline',
   'help',
   'version',
 ]);
@@ -30,6 +31,7 @@ async function dispatch(command: string, options: Parameters<typeof runCheck>[0]
   if (command === 'upstream') return runUpstream(options);
   if (command === 'merge-gate') return runMergeGate(options);
   if (command === 'assurance') return runAssurance(options);
+  if (command === 'pipeline') return runPipeline(options);
   if (command === 'baseline') return runCheck(options, true);
   if (command === 'score') return runCheck({ ...options, format: 'json', quiet: true }, false);
   return runCheck(options, false);

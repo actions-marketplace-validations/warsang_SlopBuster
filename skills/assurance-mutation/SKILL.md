@@ -64,3 +64,40 @@ parser that reports a score.
 
 A mutation score measures the suite's grip on the code, not the code's correctness. A suite can kill every
 mutant of a specification that was wrong to begin with. That is what `assurance-model` is for.
+
+## Set it up
+
+**TypeScript.** `npm i -D @stryker-mutator/core @stryker-mutator/vitest-runner`, then scope it to the code
+that decides things rather than the whole tree:
+
+```json
+{
+  "mutate": ["src/core/**/*.ts", "!src/**/*.test.ts"],
+  "testRunner": "vitest",
+  "thresholds": { "high": 80, "low": 70, "break": 70 },
+  "reporters": ["json", "clear-text"]
+}
+```
+
+**Python.** `pip install mutmut`, then in `setup.cfg`:
+
+```ini
+[mutmut]
+paths_to_mutate=app/core,app/domain
+runner=python -m pytest -x -q
+```
+
+The floor is the point. A mutation score with no `break` threshold is a dashboard; add it and the job
+fails below it.
+
+```json
+{
+  "mutation": {
+    "evidence": ["stryker.config.json"],
+    "check": ["npx", "stryker", "run", "--reporters", "json"]
+  }
+}
+```
+
+Trap: start at the measured score and raise it by five. A floor set at an aspiration is a red build that
+somebody disables in a week.

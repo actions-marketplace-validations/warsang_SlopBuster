@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ASSURANCE_LANES } from '../src/core/assurance.ts';
+import { PIPELINE_CAPABILITIES } from '../src/core/pipeline.ts';
 
 const SKILLS = fileURLToPath(new URL('../skills/', import.meta.url));
 
@@ -86,5 +87,19 @@ test('a lane skill says how the lane is proven, not just what it is', () => {
     const skill = readSkill(`assurance-${lane}`);
     assert.match(skill.body, /## Done means/, `assurance-${lane} never says what finished looks like`);
     assert.match(skill.body, /## Boundary/, `assurance-${lane} never says what it does not prove`);
+  }
+});
+
+test('every pipeline capability has a runbook that carries its config example', () => {
+  for (const capability of PIPELINE_CAPABILITIES) {
+    const candidates = [`pipeline-${capability}`, `assurance-${capability}`];
+    const directory = candidates.find((name) => DIRECTORIES.includes(name));
+    assert.ok(directory, `no skill directory for the ${capability} capability`);
+    const skill = readSkill(directory);
+    assert.match(
+      skill.body,
+      new RegExp(`"${capability}":`),
+      `${directory}/SKILL.md has no config example for the ${capability} capability`,
+    );
   }
 });

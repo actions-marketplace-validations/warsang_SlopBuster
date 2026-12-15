@@ -33,3 +33,45 @@ depth fails. Both are in the nightly run.
 
 A simulation is not production. It proves the logic holds under the faults you modelled, and it proves
 nothing about the faults you did not.
+
+## Set it up
+
+**TypeScript.** Own the clock and the scheduler with dependency injection, then simulate:
+
+```ts
+export function simulate(steps: readonly Step[], seed: number) {
+  const clock = new SimClock(seed);
+  const net = new SimNetwork(seed, { dropRate: 0.1, reorder: true });
+  const ledger = openLedger({ clock, net });
+  for (const step of steps) {
+    clock.advance(step.advanceMs);
+    net.deliver(step.deliveries);
+    step.action(ledger);
+  }
+  return ledger.snapshot();
+}
+```
+
+**Python.** A `SimClock` of your own plus `freezegun` for the coarse cases:
+
+```python
+def test_retry_after_clock_jump(sim):
+    worker = Worker(clock=sim.clock, store=sim.store)
+    worker.start()
+    sim.clock.advance(hours=2)
+    assert sim.store.charges == 1
+```
+
+The assertion is the invariant, not the sequence: one charge, one row, one audit entry, whoever ran first.
+
+```json
+{
+  "dst": {
+    "evidence": ["test/sim/retry.test.ts"],
+    "check": ["npx", "vitest", "run", "test/sim"]
+  }
+}
+```
+
+Trap: a harness that sleeps in real time is a slow test, not a simulation. If the clock is not injected,
+the lane is not adopted.

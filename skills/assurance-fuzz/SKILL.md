@@ -54,3 +54,47 @@ Deleting the test makes `slopbuster assurance` red. A parser that throws on `nul
 
 This proves the parser does not crash and does not silently pass. It does not prove the parser interprets
 anything correctly. Correctness needs an oracle, which is a different artefact.
+
+## Set it up
+
+**TypeScript.** `npm i -D fast-check`, and write the property next to the parser, not in a separate tree:
+
+```ts
+import fc from 'fast-check';
+import { parse } from '../src/parse';
+
+test('parse never throws on arbitrary input', () => {
+  fc.assert(
+    fc.property(fc.string(), (input) => {
+      const outcome = parse(input);
+      expect(outcome.kind === 'ok' || outcome.kind === 'error').toBe(true);
+    }),
+    { numRuns: 500 },
+  );
+});
+```
+
+**Python.** `pip install hypothesis`:
+
+```python
+from hypothesis import given, strategies as st
+
+@given(st.text())
+def test_parse_never_raises_on_arbitrary_text(text):
+    outcome = parse(text)
+    assert outcome.kind in {"ok", "error"}
+```
+
+The property that matters is an invariant, never "does not crash": totals stay non-negative, a round trip
+returns the input, an error result carries a position inside the input.
+
+```json
+{
+  "fuzz": {
+    "evidence": ["test/parse.property.test.ts"],
+    "check": ["npx", "vitest", "run", "test/parse.property.test.ts"]
+  }
+}
+```
+
+Trap: a fuzzer over generated data instead of arbitrary bytes tests the generator. Feed it hostile text.

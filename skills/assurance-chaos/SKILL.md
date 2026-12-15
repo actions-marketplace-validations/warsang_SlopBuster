@@ -38,3 +38,37 @@ about the fault.
 
 Chaos belongs somewhere it can break something. A unit test with a stubbed failure is a fault-injection
 unit test, which is fine and is not this lane. Say which you did.
+
+## Set it up
+
+**TypeScript.** Kill a dependency at the boundary the code actually uses, one at a time:
+
+```ts
+test('the cache being down degrades to the database', async () => {
+  const service = createService({ cache: new DownCache(), db: realDb });
+  await expect(service.getUser('1')).resolves.toMatchObject({ id: '1' });
+});
+```
+
+**Python.** Same shape with a failing double:
+
+```python
+def test_cache_down_falls_back_to_database(service):
+    service.cache = DownCache()
+    assert service.get_user("1")["id"] == "1"
+```
+
+Then assert the thing you claimed in the plan: a fallback, a retry, or a documented 503. A suite that
+proves the code throws a 500 is a true finding, not a passing test.
+
+```json
+{
+  "chaos": {
+    "evidence": ["test/chaos"],
+    "check": ["npx", "vitest", "run", "test/chaos"]
+  }
+}
+```
+
+Trap: chaos against a production environment. This capability is for tests, and the production version
+needs a budget and an incident channel first.

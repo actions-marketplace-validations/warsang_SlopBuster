@@ -45,6 +45,7 @@
     "slop": "node bin/slopbuster.ts check --no-adapters",
     "brief": "node bin/slopbuster.ts brief",
     "doctor": "node bin/slopbuster.ts doctor",
+    "pipeline": "node bin/slopbuster.ts pipeline",
     "rules": "node bin/slopbuster.ts rules",
     "upstream": "node bin/slopbuster.ts upstream",
     "merge-gate": "node bin/slopbuster.ts merge-gate",

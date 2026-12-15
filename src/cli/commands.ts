@@ -7,6 +7,7 @@ import { presetAdapters, scaffoldAdapters } from '../core/adapters.ts';
 import { runEngine } from '../core/engine.ts';
 import { buildBaseline, pruneBaseline, readBaseline, serializeBaseline } from '../core/baseline.ts';
 import { partitionFindings } from '../core/partition.ts';
+import { evaluatePipeline, PIPELINE_CAPABILITIES } from '../core/pipeline.ts';
 import { allRules, rulesById } from '../core/registry.ts';
 import { renderJson, renderMarkdown, renderSarif } from '../report/formats.ts';
 import { renderText } from '../report/text.ts';
@@ -245,6 +246,7 @@ export async function runDoctor(options: CliOptions): Promise<number> {
   });
   process.stdout.write(`${paint.bold('adapters')}\n`);
   const width = Math.max(10, ...config.adapters.map((adapter) => adapter.id.length));
+  const readiness = new Map<string, 'ready' | 'marker' | 'skipped'>();
   for (const adapter of config.adapters) {
     const detection = detectAdapter(context.root, probe.files, adapter);
     const hasCommand =
@@ -261,12 +263,26 @@ export async function runDoctor(options: CliOptions): Promise<number> {
       detection.detected && !hasCommand
         ? `${detection.reason}, but ${String(adapter.command)} is not installed: this gate would skip`
         : detection.reason;
+    readiness.set(adapter.id, !detection.detected ? 'skipped' : hasCommand ? 'ready' : 'marker');
     process.stdout.write(`  ${mark} ${adapter.id.padEnd(width)}  ${reason}\n`);
   }
   const enabledRules = allRules().filter((rule) => (config.rules[rule.id]?.enabled ?? true) !== false);
   process.stdout.write(`\n${paint.bold('rules')}  ${enabledRules.length} enabled of ${allRules().length}\n`);
   process.stdout.write(`${paint.bold('files')}  ${probe.files.filter((file) => file.inScope).length} in scope\n`);
-  return EXIT.ok;
+  const required = options.requireReady;
+  if (required === null || required.length === 0) return EXIT.ok;
+  const notReady = required.filter((id) => readiness.get(id) !== 'ready');
+  if (notReady.length === 0) {
+    process.stdout.write(`\nrequired adapters ready: ${required.join(', ')}\n`);
+    return EXIT.ok;
+  }
+  for (const id of notReady) {
+    const state = readiness.get(id);
+    process.stderr.write(
+      `error: ${id} is ${state === undefined ? 'not configured' : state}, and --require needs it ready\n`,
+    );
+  }
+  return EXIT.gateFailed;
 }
 
 export function runAssurance(options: CliOptions): number {
@@ -309,6 +325,60 @@ export function runAssurance(options: CliOptions): number {
   process.stderr.write(
     'hint: a lane is satisfied by evidence or waived with a reason. Both are answers; silence is not.\n',
   );
+  return EXIT.gateFailed;
+}
+
+export function runPipeline(options: CliOptions): number {
+  const context = loadContext(options);
+  const config = resolvedFor(options, context);
+  const report = evaluatePipeline(context.root, config.pipeline, { runChecks: true });
+  if (options.format === 'json') {
+    process.stdout.write(
+      `${JSON.stringify(
+        {
+          required: config.pipeline.required,
+          capabilities: report.rows.map((row) => ({ id: row.id, status: row.status, detail: row.detail })),
+          violations: report.violations.map((violation) => violation.message),
+        },
+        null,
+        2,
+      )}
+`,
+    );
+    return report.violations.length > 0 ? EXIT.gateFailed : EXIT.ok;
+  }
+  const paint = painter(options.color);
+  const width = Math.max(10, ...PIPELINE_CAPABILITIES.map((id) => id.length));
+  const required = new Set(config.pipeline.required);
+  process.stdout.write(
+    `${paint.bold('pipeline')}  ${PIPELINE_CAPABILITIES.length} capabilities · ${required.size} required
+
+`,
+  );
+  for (const row of report.rows) {
+    const mark = required.has(row.id) ? '*' : ' ';
+    const label =
+      row.status === 'proven'
+        ? paint.green('proven     ')
+        : row.status === 'scaffolded'
+          ? paint.yellow('scaffolded ')
+          : row.status === 'waived'
+            ? paint.yellow('waived     ')
+            : row.status === 'debt'
+              ? paint.red('debt       ')
+              : row.status === 'broken'
+                ? paint.red('broken     ')
+                : paint.dim('missing    ');
+    process.stdout.write(` ${mark} ${row.id.padEnd(width)}  ${label}  ${row.detail}
+`);
+  }
+  const proven = report.rows.filter((row) => row.status === 'proven').length;
+  process.stdout.write(`
+${proven} proven · ${report.violations.length} problem(s) among the required ones
+`);
+  if (report.violations.length === 0) return EXIT.ok;
+  for (const violation of report.violations) process.stderr.write(`error: ${violation.message}
+`);
   return EXIT.gateFailed;
 }
 

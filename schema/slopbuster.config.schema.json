@@ -206,6 +206,72 @@
         ]
       }
     },
+    "pipeline": {
+      "type": "object",
+      "description": "The capabilities this project claims. A required one needs evidence plus a check command that exits non-zero without that evidence; waived and debt need a sentence saying which is true.",
+      "propertyNames": {
+        "enum": [
+          "_comment",
+          "required",
+          "planning",
+          "policy",
+          "tooling",
+          "contract",
+          "ontology",
+          "statechart",
+          "model",
+          "fuzz",
+          "mutation",
+          "dst",
+          "chaos",
+          "inventory"
+        ]
+      },
+      "properties": {
+        "required": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "planning",
+              "policy",
+              "tooling",
+              "contract",
+              "ontology",
+              "statechart",
+              "model",
+              "fuzz",
+              "mutation",
+              "dst",
+              "chaos",
+              "inventory"
+            ]
+          }
+        }
+      },
+      "additionalProperties": {
+        "type": "object",
+        "oneOf": [
+          {
+            "required": ["evidence"],
+            "additionalProperties": false,
+            "properties": {
+              "evidence": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 },
+              "check": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 }
+            }
+          },
+          {
+            "required": ["waived"],
+            "additionalProperties": false,
+            "properties": { "waived": { "type": "string", "minLength": 1 } }
+          },
+          {
+            "required": ["debt"],
+            "additionalProperties": false,
+            "properties": { "debt": { "type": "string", "minLength": 1 } }
+          }
+        ]
+      }
+    },
     "maxDuplicateBlockLines": { "type": "number", "minimum": 2, "maximum": 5000, "default": 40 },
     "minimumDuplicateBlockLines": { "type": "number", "minimum": 2, "maximum": 5000, "default": 6 },
     "report": { "type": "object" }

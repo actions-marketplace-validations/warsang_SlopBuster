@@ -19,6 +19,7 @@ Commands
   upstream              verify every vendored upstream still matches its pinned commit
   merge-gate [pr]       fail unless every required CI check is green on the pull request
   assurance             answer every deep-risk lane with evidence or a written waiver
+  pipeline              report every pipeline capability and prove the required ones
   brief                 write .slopbuster/brief.md, the fix brief an agent should read
   help                  this text
   version               print the version
@@ -35,6 +36,7 @@ Options
   --no-native           run only the adapters
   --strict              warnings fail the run
   --tier <fast|deep>    deep runs the checks that take minutes (default: fast)
+  --require <ids>       doctor exits non-zero unless each named adapter is ready
   --quiet               suppress progress output
   --verbose             list every finding, not the first forty
   --no-color            disable ANSI colour
@@ -73,6 +75,7 @@ export function emptyOptions(): CliOptions {
     noNative: false,
     strict: false,
     tier: 'fast',
+    requireReady: null,
     write: false,
     help: false,
     version: false,
@@ -117,6 +120,7 @@ interface Draft {
   noNative: boolean;
   strict: boolean;
   tier: CliOptions['tier'];
+  requireReady: readonly string[] | null;
   write: boolean;
   help: boolean;
   version: boolean;
@@ -144,6 +148,7 @@ const VALUED = new Set([
   '--min-score',
   '--scope',
   '--tier',
+  '--require',
 ]);
 
 function applyFlag(draft: Draft, arg: string): boolean {
@@ -169,6 +174,10 @@ function applyFlag(draft: Draft, arg: string): boolean {
 }
 
 function applyValue(draft: Draft, arg: string, value: string): string | null {
+  if (arg === '--require') {
+    draft.requireReady = splitList(value);
+    return null;
+  }
   if (arg === '--tier') {
     if (value !== 'fast' && value !== 'deep') return `--tier takes fast or deep, got ${value}`;
     draft.tier = value;
@@ -227,6 +236,7 @@ export function parseArgs(argv: readonly string[]): ParseResult {
     noNative: base.noNative,
     strict: base.strict,
     tier: base.tier,
+    requireReady: base.requireReady,
     write: base.write,
     help: base.help,
     version: base.version,
@@ -269,6 +279,7 @@ export function parseArgs(argv: readonly string[]): ParseResult {
       gates: draft.gates,
       rules: draft.rules,
       minScore: draft.minScore,
+      requireReady: draft.requireReady,
       noAdapters: draft.noAdapters,
       noNative: draft.noNative,
       strict: draft.strict,

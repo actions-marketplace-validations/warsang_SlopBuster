@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ConfigError } from './errors.ts';
+import { CONFIG_FILENAME } from './literals.ts';
 import type {
   AssuranceLane,
   AssuranceLaneEntry,
@@ -28,7 +29,7 @@ export const LANE_QUESTIONS: Readonly<Record<AssuranceLane, string>> = {
 
 const MIN_REASON_WORDS = 8;
 
-const CONFIG_FILE = 'slopbuster.config.json';
+const CONFIG_FILE = CONFIG_FILENAME;
 
 const DRIFT_NOTE =
   'a waived lane is not re-examined on each run: only evidence is checked for existence. Re-read your ' +

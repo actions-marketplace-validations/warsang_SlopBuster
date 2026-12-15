@@ -238,6 +238,45 @@ export type AssuranceLaneEntry = AssuranceLaneSatisfied | AssuranceLaneWaived | 
 
 export type AssuranceLanes = Readonly<Partial<Record<AssuranceLane, AssuranceLaneEntry>>>;
 
+export type PipelineCapability =
+  | 'planning'
+  | 'policy'
+  | 'tooling'
+  | 'contract'
+  | 'ontology'
+  | 'statechart'
+  | 'fuzz'
+  | 'mutation'
+  | 'dst'
+  | 'model'
+  | 'chaos'
+  | 'inventory';
+
+export interface PipelineEntryEvidence {
+  readonly kind: 'evidence';
+  readonly evidence: readonly string[];
+  readonly check: readonly string[] | undefined;
+}
+
+export interface PipelineEntryDebt {
+  readonly kind: 'debt';
+  readonly reason: string;
+}
+
+export interface PipelineEntryWaived {
+  readonly kind: 'waived';
+  readonly reason: string;
+}
+
+export type PipelineEntry = PipelineEntryEvidence | PipelineEntryDebt | PipelineEntryWaived;
+
+export interface PipelineConfig {
+  readonly required: readonly PipelineCapability[];
+  readonly entries: Readonly<Partial<Record<PipelineCapability, PipelineEntry>>>;
+}
+
+export type PipelineStatus = 'missing' | 'scaffolded' | 'proven' | 'broken' | 'debt' | 'waived';
+
 export type ParseMode =
   | 'exit'
   | 'stream'
@@ -288,6 +327,7 @@ export interface UserConfig {
   readonly customGates?: readonly string[] | undefined;
   readonly requiredChecks?: readonly string[] | undefined;
   readonly assurance?: AssuranceLanes | undefined;
+  readonly pipeline?: Readonly<Record<string, unknown>> | undefined;
   readonly maxDuplicateBlockLines?: number | undefined;
   readonly minimumDuplicateBlockLines?: number | undefined;
   readonly report?: Readonly<Record<string, unknown>> | undefined;
@@ -319,6 +359,7 @@ export interface ResolvedConfig {
   readonly customGates: readonly string[];
   readonly requiredChecks: readonly string[];
   readonly assurance: AssuranceLanes;
+  readonly pipeline: PipelineConfig;
   readonly maxDuplicateBlockLines: number;
   readonly minimumDuplicateBlockLines: number;
   readonly report: Readonly<Record<string, unknown>>;
@@ -388,6 +429,7 @@ export interface CliOptions {
   readonly noNative: boolean;
   readonly strict: boolean;
   readonly tier: AdapterTier;
+  readonly requireReady: readonly string[] | null;
   readonly write: boolean;
   readonly help: boolean;
   readonly version: boolean;
