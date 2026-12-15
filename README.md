@@ -159,8 +159,13 @@ mkdir -p .claude/skills
 cp -r /path/to/SlopBuster/skills/slopbuster .claude/skills/
 ```
 
-Any agent that reads `SKILL.md` files can use it. `skills/assurance/` holds six more, one per deep lane,
-and each states what evidence that lane needs.
+Any agent that reads `SKILL.md` files can use it. Hermes takes the repository itself as a tap:
+
+```bash
+hermes skills tap add warsang/SlopBuster
+```
+
+`skills/assurance/` holds six more, one per deep lane, and each states what evidence that lane needs.
 
 ### The MCP server
 
