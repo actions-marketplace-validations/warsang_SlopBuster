@@ -1,6 +1,6 @@
 {
   "name": "slopbuster",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Score a repository for AI-written slop, with a baseline a change may not drop below. 24 built-in rules plus your own linters, one command, and an MCP server for agents.",
   "keywords": [
     "ai",
@@ -39,7 +39,8 @@
     "docs",
     "AGENTS.md",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "server.json"
   ],
   "scripts": {
     "check": "node bin/slopbuster.ts check",
@@ -72,5 +73,6 @@
   "bugs": {
     "url": "https://github.com/warsang/slopbuster/issues"
   },
-  "homepage": "https://cyber.merovea.tech"
+  "homepage": "https://cyber.merovea.tech",
+  "mcpName": "io.github.warsang/slopbuster"
 }

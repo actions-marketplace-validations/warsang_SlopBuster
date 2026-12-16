@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.warsang/slopbuster",
+  "description": "Scores a repository for AI-written slop and reports which of twelve quality capabilities are proven.",
+  "repository": {
+    "url": "https://github.com/warsang/SlopBuster",
+    "source": "github"
+  },
+  "version": "0.1.2",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "slopbuster",
+      "version": "0.1.2",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
