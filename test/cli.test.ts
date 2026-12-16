@@ -6,6 +6,7 @@ import process from 'node:process';
 import { parseArgs } from '../src/cli/parse.ts';
 import { main } from '../src/cli/main.ts';
 import { createRepo, removeRepo } from './helpers.ts';
+import { loadUserConfig, resolveConfig } from '../src/core/config.ts';
 
 interface Captured {
   readonly code: number;
@@ -153,6 +154,22 @@ test('init scaffolds the config, the workflow and the agent snippet', async () =
     assert.equal(existsSync(join(root, 'AGENTS.md')), true);
     const config = JSON.parse(readFileSync(join(root, 'slopbuster.config.json'), 'utf8')) as { minScore: number };
     assert.equal(config.minScore, 90);
+  } finally {
+    removeRepo(root);
+  }
+});
+
+test('the config init writes is one the loader accepts', async () => {
+  const root = createRepo({ 'src/a.ts': 'export const a = 1;\n' });
+  try {
+    assert.equal((await run(['init', root])).code, 0);
+    const loaded = loadUserConfig(null, root);
+    const resolved = resolveConfig(loaded.config, root, {});
+    const artifactAdapters = resolved.adapters.filter((adapter) => adapter.source === 'artifact');
+    assert.ok(artifactAdapters.length > 0, 'the scaffold should keep its artifact-source adapter');
+    for (const adapter of artifactAdapters) {
+      assert.equal(typeof adapter.artifact, 'string', `${adapter.id} needs its artifact path`);
+    }
   } finally {
     removeRepo(root);
   }

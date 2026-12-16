@@ -1,6 +1,6 @@
 {
   "name": "slopbuster",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Score a repository for AI-written slop, with a baseline a change may not drop below. 24 built-in rules plus your own linters, one command, and an MCP server for agents.",
   "keywords": [
     "ai",
@@ -21,8 +21,8 @@
     "node": ">=22.18"
   },
   "bin": {
-    "slopbuster": "./bin/slopbuster.ts",
-    "slopbuster-mcp": "./bin/slopbuster-mcp.ts"
+    "slopbuster": "dist/bin/slopbuster.js",
+    "slopbuster-mcp": "dist/bin/slopbuster-mcp.js"
   },
   "exports": {
     ".": "./src/index.ts",
@@ -30,6 +30,7 @@
   },
   "files": [
     "bin",
+    "dist",
     "src",
     "schema",
     "assets",
@@ -52,8 +53,10 @@
     "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
     "format:check": "node bin/slopbuster.ts check --gates slop --no-color",
-    "verify": "npm run test && npm run lint && npm run typecheck && npm run check && npm run upstream"
+    "verify": "npm run test && npm run lint && npm run typecheck && npm run build && npm run check && npm run upstream"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

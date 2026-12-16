@@ -22,6 +22,8 @@ export function configScaffold(adapters: readonly AdapterSpec[], minScore: numbe
       enabled: adapter.enabled,
       timeoutMs: adapter.timeoutMs,
       ...(adapter.pattern === undefined ? {} : { pattern: adapter.pattern }),
+      ...(adapter.source === undefined ? {} : { source: adapter.source }),
+      ...(adapter.artifact === undefined ? {} : { artifact: adapter.artifact }),
       ...(adapter.note === undefined ? {} : { note: adapter.note }),
     })),
     invariants: [],

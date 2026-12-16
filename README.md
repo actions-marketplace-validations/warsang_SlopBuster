@@ -16,7 +16,8 @@ Underneath sits the cheap layer: 24 rules for the shapes AI-written code fails a
 wrap the tools a project already uses. They feed one score, written to a file, that a later change may
 not take down.
 
-Node 22.18 or newer. No dependencies and no build step: the engine is TypeScript that Node runs directly.
+Node 22.18 or newer. No dependencies. From a checkout the engine runs as TypeScript with no build step; the
+npm package ships compiled output, because Node will not strip types inside `node_modules`.
 
 [![ci](https://github.com/warsang/SlopBuster/actions/workflows/ci.yml/badge.svg)](https://github.com/warsang/SlopBuster/actions/workflows/ci.yml)
 [MIT](LICENSE) · [docs](#docs) · [cyber.merovea.tech](https://cyber.merovea.tech)
@@ -163,7 +164,7 @@ node bin/slopbuster.ts check       # run the rules and the adapters
 node bin/slopbuster.ts pipeline    # the twelve capabilities, and their state
 ```
 
-Installed as a dependency, the same four are `npx slopbuster init`, `npx slopbuster baseline`,
+Installed from npm (`npm i -D slopbuster`), the same four are `npx slopbuster init`, `npx slopbuster baseline`,
 `npx slopbuster check` and `npx slopbuster pipeline`.
 
 `init` writes `slopbuster.config.json`, `.github/workflows/slopbuster.yml`, `.slopbuster/AGENTS.snippet.md`,
@@ -468,6 +469,7 @@ Written down from the run above, so you can calibrate before you trust a number.
 
 ```bash
 node --test "test/**/*.test.ts"   # rules, baseline states, pipeline, CLI, MCP
+npm run build                     # dist/, the shape the npm package ships
 node bin/slopbuster.ts check      # this repository, on itself
 node bin/slopbuster.ts pipeline   # this repository's own capabilities
 node bin/slopbuster.ts doctor     # what is installed and what is not
