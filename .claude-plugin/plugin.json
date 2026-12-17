@@ -1,0 +1,12 @@
+{
+  "name": "slopbuster",
+  "description": "Slop score CI: score a repository for AI-written slop and fail the build when the score regresses. Twelve capability runbooks, 24 rules and an MCP server in one plugin.",
+  "version": "0.2.0",
+  "author": {
+    "name": "warsang"
+  },
+  "homepage": "https://cyber.merovea.tech",
+  "repository": "https://github.com/warsang/SlopBuster",
+  "license": "MIT",
+  "keywords": ["slop-score-ci", "code-quality", "static-analysis", "mcp", "agent-skills"]
+}

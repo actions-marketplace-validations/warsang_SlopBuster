@@ -215,6 +215,34 @@ The server exposes `slop_check`, `slop_score`, `slop_rules`, `slop_explain`, `sl
 the fix for each. The tool result is data about the code, and a client that treats a finding's text as
 an instruction has been compromised by the repository it is reading.
 
+### Install it from an agent's store
+
+Two stores take the repository itself, with no form and no review, because both read a file from a public
+repository:
+
+```bash
+# Claude Code: the repository is a plugin marketplace with one plugin in it
+/plugin marketplace add warsang/SlopBuster
+/plugin install slopbuster@slopbuster
+```
+
+```bash
+# Gemini CLI: the repository is an extension
+gemini extensions install https://github.com/warsang/SlopBuster --ref v0.2.0
+```
+
+`.claude-plugin/marketplace.json` lists the plugin and `.claude-plugin/plugin.json` is its manifest;
+`gemini-extension.json` is the extension's. Both point at the same engine, and both pick up `skills/` and
+`.mcp.json` without either file restating them.
+
+The extension gallery indexes a repository that carries the `gemini-cli-extension` topic, has
+`gemini-extension.json` at the root, and is tagged. The extension runs the engine as TypeScript from the
+checkout, so it needs Node 22.18 or newer, the same floor the package declares.
+
+`Dockerfile` builds the same engine as a stdio MCP server for registries that run a container, which is how
+Glama decides whether a server is discoverable at all: it builds every server it lists, and withholds
+distribution when its own inferred build fails.
+
 ### The brief
 
 `slopbuster brief` writes `.slopbuster/brief.md`: the failing findings grouped by rule, the fix for each,

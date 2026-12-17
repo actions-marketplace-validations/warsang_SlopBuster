@@ -1,0 +1,12 @@
+{
+  "name": "slopbuster",
+  "version": "0.2.0",
+  "description": "Slop score CI: score a repository for AI-written slop and fail the build when the score regresses. Ships 24 rules, twelve capability runbooks and an MCP server.",
+  "mcpServers": {
+    "slopbuster": {
+      "command": "node",
+      "args": ["${extensionPath}/bin/slopbuster-mcp.ts"],
+      "cwd": "${extensionPath}"
+    }
+  }
+}

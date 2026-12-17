@@ -19,14 +19,21 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: server.json must match the package version
+      - name: the manifests must match the package version
         run: |
           pkg=$(node -p "require('./package.json').version")
           srv=$(node -p "require('./server.json').version")
+          gem=$(node -p "require('./gemini-extension.json').version")
+          fail=0
           if [ "$pkg" != "$srv" ]; then
             echo "server.json is $srv and package.json is $pkg; bump both before publishing"
-            exit 1
+            fail=1
           fi
+          if [ "$pkg" != "$gem" ]; then
+            echo "gemini-extension.json is $gem and package.json is $pkg; bump both before publishing"
+            fail=1
+          fi
+          exit $fail
 
       - name: Install mcp-publisher
         run: |

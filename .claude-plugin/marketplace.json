@@ -1,0 +1,20 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "slopbuster",
+  "description": "Slop score CI: a ratcheted quality gate for codebases that take AI-generated pull requests, with the twelve capability runbooks and an MCP server.",
+  "owner": {
+    "name": "warsang"
+  },
+  "plugins": [
+    {
+      "name": "slopbuster",
+      "description": "Score a repository for AI-written slop and fail the build when the score regresses. Twelve capability runbooks, 24 built-in rules, your own linters behind one score, and an MCP server for agents.",
+      "author": {
+        "name": "warsang"
+      },
+      "category": "development",
+      "source": "./",
+      "homepage": "https://cyber.merovea.tech"
+    }
+  ]
+}
