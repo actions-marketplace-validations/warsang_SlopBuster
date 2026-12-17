@@ -1,0 +1,55 @@
+name: SlopBuster
+description: Score a repository for AI-written slop and fail the build when the score regresses
+author: warsang
+branding:
+  icon: shield
+  color: purple
+inputs:
+  path:
+    description: Directory to score, relative to the workspace root
+    required: false
+    default: '.'
+  args:
+    description: Extra arguments for `slopbuster check`, for example `--strict` or `--tier deep`
+    required: false
+    default: ''
+  format:
+    description: Report format, one of text, json, sarif or markdown
+    required: false
+    default: text
+  node-version:
+    description: Node version to run with, which must be 22.18 or newer because the engine runs TypeScript directly
+    required: false
+    default: '22.18'
+runs:
+  using: composite
+  steps:
+    - name: Node
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: SlopBuster
+      shell: bash
+      env:
+        SLOPBUSTER_PATH: ${{ inputs.path }}
+        SLOPBUSTER_ARGS: ${{ inputs.args }}
+        SLOPBUSTER_FORMAT: ${{ inputs.format }}
+      run: |
+        set -euo pipefail
+
+        node -e 'const [major, minor] = process.versions.node.split(".").map(Number);
+          if (major < 22 || (major === 22 && minor < 18)) {
+            console.error(`SlopBuster runs TypeScript directly and needs Node 22.18 or newer; this is ${process.versions.node}. Raise the node-version input.`);
+            process.exit(1);
+          }'
+
+        cd "$GITHUB_WORKSPACE"
+
+        set -f
+        node "$GITHUB_ACTION_PATH/bin/slopbuster.ts" check \
+          --format "$SLOPBUSTER_FORMAT" \
+          --no-color \
+          --quiet \
+          $SLOPBUSTER_ARGS \
+          "$SLOPBUSTER_PATH"

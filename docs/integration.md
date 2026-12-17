@@ -135,6 +135,37 @@ A check that is required but never reported fails the gate and is named in the o
 workflow job breaks the merge gate instead of quietly removing a gate. When `requiredChecks` is empty,
 the gate demands that every reported check be green and says so, which is weaker but never useless.
 
+### The Action, when you would rather not author the steps
+
+The repository is a GitHub Action, so a workflow can call the gate instead of installing and invoking it.
+The action brings its own Node, runs the engine from its own checkout, and scores your workspace:
+
+```yaml
+- uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+  with:
+    persist-credentials: false
+- uses: warsang/SlopBuster@v0.2.0
+  with:
+    args: --no-adapters
+```
+
+| Input | Default | What it does |
+| --- | --- | --- |
+| `path` | `.` | the directory to score, relative to the workspace |
+| `args` | empty | extra arguments for `slopbuster check`, such as `--strict` or `--tier deep` |
+| `format` | `text` | `text`, `json`, `sarif` or `markdown` |
+| `node-version` | `22.18` | the interpreter; the engine runs TypeScript directly, so anything older fails |
+
+The action installs Node and nothing else. Your own linters are your project's dependencies, so a
+repository that wants the ESLint and tsc adapters to report instead of `skip` still runs `npm ci` before
+the action, or passes `--no-adapters` and uses the built-in rules alone.
+
+The action's ref is the version of the engine you get, and it is not necessarily the version in your
+`devDependencies`. A repository that pins `slopbuster@0.1.2` locally and calls `@v0.2.0` here is scored by
+two different engines; pin the ref to the release you develop against.
+
+A tag is created with each release, after `npm publish`, in the order [Releasing](releasing.md) describes.
+Until the tag for a version exists, pin the commit sha.
 
 ## Agents
 
