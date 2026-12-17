@@ -35,6 +35,24 @@ Every runbook has a TypeScript track and a Python track; a repository picks one 
 | waived | the capability does not apply, with a reason |
 | debt | it applies and the work is not done, with a reason |
 
+The six states are one machine. Every arrow is a command somebody runs, which is why a capability cannot
+drift from `proven` to `missing` without a run saying so.
+
+```mermaid
+stateDiagram-v2
+  [*] --> missing
+  missing --> scaffolded: evidence paths exist
+  missing --> waived: the capability does not apply
+  missing --> debt: it applies and the work is not done
+  scaffolded --> proven: the check exits 0
+  scaffolded --> broken: the check exits non zero
+  proven --> broken: evidence deleted, or the check fails
+  broken --> scaffolded: restore the evidence
+  broken --> proven: fix it and re-run
+  waived --> scaffolded: the work is adopted after all
+  debt --> scaffolded: the blocking work is done
+```
+
 A waiver is a factual claim about the code. Debt is for work you have not done. The distinction matters
 because a waiver written for unfinished work is a false sentence in a config file, and the next reader has
 no way to tell it from a true one.

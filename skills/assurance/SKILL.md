@@ -41,6 +41,20 @@ Debt exists because a waiver is the wrong container for unfinished work: writing
 satisfy this" as a waiver claims the risk does not apply, which is false. Two are mostly mechanical and
 four are not, but all six need a decision, so all six have a skill.
 
+That decision, as a route rather than a paragraph:
+
+```mermaid
+flowchart TD
+  L[slopbuster assurance] --> M{missing or waived?}
+  M -->|no| LEAVE[leave the lane alone]
+  M -->|yes| APPLIES{does the risk apply here?}
+  APPLIES -->|no| KEEP[keep the waiver, sharpen the sentence]
+  APPLIES -->|yes| ADOPT[one sub-agent per lane, with that lane's skill]
+  ADOPT --> ART[the artifact exists, and something fails without it]
+  ART --> REV[a reviewer that did not build it]
+  REV --> CFG[the decision lands in slopbuster.config.json]
+```
+
 ## One sub-agent per adopted lane
 
 Give the sub-agent the lane skill, the paths in scope, and nothing about what you expect it to

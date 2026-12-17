@@ -38,6 +38,12 @@ Prefer a config preset over code. An adapter is a command plus a parse mode, so 
 entry in `src/core/adapters.ts` and nothing else. Add a parser only when a tool's output has no usable
 shape. See [docs/gates.md](docs/gates.md).
 
+## Releasing
+
+An npm publish and the MCP registry entry are two publications of one version, so `package.json` and
+`server.json` move together and a GitHub release is what runs the registry workflow. The sequence, the
+files a publish carries and the pre-flight checklist are in [docs/releasing.md](docs/releasing.md).
+
 ## Style
 
 - No comments in `src/`. The rationale goes in `docs/`, in a commit message, or in a name. A comment that

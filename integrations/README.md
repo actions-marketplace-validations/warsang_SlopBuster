@@ -9,6 +9,17 @@ each is a convenience around `slopbuster check`.
 | `hooks/pre-commit` | A POSIX shell pre-commit hook that runs the built-in rules only. Fast enough to be invisible. |
 | `../skills/slopbuster/SKILL.md` | The skill itself. Copy that directory into whatever location your agent reads. |
 
+## Where each one runs
+
+```mermaid
+flowchart LR
+  C[git commit] --> H[pre-commit hook: built-in rules only]
+  H -->|clean| P[git push]
+  H -->|red| S[the commit is refused, in a fraction of a second]
+  P --> CI[CI: the full gate, adapters included]
+  CI --> N[nightly: --tier deep]
+```
+
 ## Installing the pre-commit hook
 
 ```bash

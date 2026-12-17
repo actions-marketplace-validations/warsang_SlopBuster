@@ -9,6 +9,24 @@ Adapters are not language-bound at all: they are commands plus a parse mode, so 
 linter is the honest way to cover a language the built-in rules do not read. See
 [gates.md](gates.md).
 
+## How a file is read
+
+```mermaid
+flowchart LR
+  F[a file] --> EXT{its extension}
+  EXT -->|built in| LANG[language: ts, js, py, go, rs, sh, md, json]
+  EXT -->|declared under dialects| DIA[dialect: c-like, python, hash]
+  EXT -->|neither| NOSCAN[not scanned, and listed as such]
+  LANG --> LEX[the lexer masks comments and strings]
+  DIA --> LEX
+  LEX --> SCAN[one masked view: comments, strings, imports, lines]
+  SCAN --> BUILT[24 built-in rules]
+  BUILT --> LIMIT[SB502 and SB203 stay ts and js only: they match call shapes]
+```
+
+A dialect buys masking, not meaning. There is no type information and no parser, so a rule that needs a
+call shape skips a language it was not written for rather than guessing.
+
 ## Read out of the box
 
 | Extension | Dialect | What is masked | Notes |

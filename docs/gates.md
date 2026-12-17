@@ -168,6 +168,28 @@ The proof is the last step: after running, setup reads each adapter again and re
 for a tool that is on `PATH` while its adapter still needs a config file, or `missing`. A tool whose installer is absent is `blocked` with that installer's name, and the run exits
 3 rather than reporting a green it did not earn.
 
+## How one gate runs
+
+```mermaid
+flowchart TD
+  P[preset or a config entry] --> D{detect markers}
+  D -->|file: marker found| B{command on PATH}
+  D -->|bin: marker found| B
+  D -->|artifact: file found| ART[read the report it left behind]
+  D -->|nothing matched| SKIP[skipped, and listed under Not checked]
+  B -->|yes| T{its tier}
+  B -->|no| MARK[marker: the config exists, the tool does not]
+  MARK --> SETUP[slopbuster setup can install it]
+  T -->|fast| RUN[run it: closed stdin, and a timeoutMs]
+  T -->|deep| NIGHT[only under --tier deep, in the nightly job]
+  ART --> PARSE
+  RUN --> PARSE{a parse mode}
+  PARSE --> MODES[exit, stream, eslint-json, sarif, desloppify, specular-findings]
+  MODES --> F[a finding, or a pass, and never a guess]
+  F --> W[weight, blocking, and the adapter's own minimumScore]
+  W --> G[gate score: 1.0 on a pass, 0.0 on a failure]
+```
+
 ### Detect on the project file, not the binary
 
 Prefer a `file:` marker for anything that reads a project. A machine with `go` installed is not a Go

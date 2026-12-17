@@ -186,6 +186,26 @@ node bin/slopbuster.ts check       # run the rules and the adapters
 node bin/slopbuster.ts pipeline    # the twelve capabilities, and their state
 ```
 
+Every command answers one question, and the answer is a file or an exit code rather than an opinion:
+
+```mermaid
+flowchart TD
+  Q{what are you asking?} -->|is this code sloppy| CHK[slopbuster check]
+  Q -->|just the number| SCORE[slopbuster score]
+  Q -->|what is installed here| DOC[slopbuster doctor]
+  Q -->|install what is missing| SETUP[slopbuster setup]
+  Q -->|which capabilities are proven| PIPE[slopbuster pipeline]
+  Q -->|are the deep risks answered| ASSURE[slopbuster assurance]
+  Q -->|why did this rule fire| EXPLAIN[slopbuster explain SB301]
+  Q -->|may this merge| MERGE[slopbuster merge-gate]
+  CHK --> OUT[score, findings, and the Not checked list]
+  SCORE --> OUT
+  DOC --> STATE[ready, marker or skipped, per adapter]
+  SETUP --> STATE
+  PIPE --> CAP[six states, twelve capabilities]
+  ASSURE --> LANE[evidence, waiver or debt, per lane]
+```
+
 Installed from npm (`npm i -D slopbuster`), the same are `npx slopbuster init`, `npx slopbuster setup`,
 `npx slopbuster baseline`, `npx slopbuster check` and `npx slopbuster pipeline`.
 
@@ -503,6 +523,7 @@ Written down from the run above, so you can calibrate before you trust a number.
 | [Checks and adapters](docs/gates.md) | adapters, parse modes, artifact sources and floors |
 | [Upstreams](docs/upstreams.md) | what is vendored, from which commit, and why the files are copied |
 | [Integration](docs/integration.md) | CI, hooks, agents, monorepos |
+| [Releasing](docs/releasing.md) | the two version files, what a publish ships, and what triggers the registry |
 | [skills/](skills/) | the runbooks, one per capability, and the skills that map them |
 
 ## Development

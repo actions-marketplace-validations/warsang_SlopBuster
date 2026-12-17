@@ -1,6 +1,6 @@
 # Principles
 
-Every rule in SlopBuster traces to one of these ten. They are not aspirations; each one has a
+Every rule in SlopBuster traces to one of these thirteen. They are not aspirations; each one has a
 mechanical consequence, and a rule that cannot be traced to one does not belong in the tool.
 
 ## 1. Mechanical over subjective
@@ -26,6 +26,25 @@ code.
 
 *Source:* two rules enforced at once, the stricter winning: "a merge must not lower the score" and
 "nothing may sit below 80".
+
+The shape of that ratchet, as a decision a person makes:
+
+```mermaid
+flowchart TD
+  NEW[a new finding] --> NOW{can it be fixed now?}
+  NOW -->|yes| FIX[fix the code]
+  NOW -->|no| REAL{is it actionable at all?}
+  REAL -->|yes, later| LEDGER[ledger entry: a count that may only shrink]
+  REAL -->|no, never| EXEMPT[exemption: a written reason, reviewed like code]
+  FIX --> HELD[the score holds or rises]
+  LEDGER --> CAP[the count may not grow]
+  EXEMPT --> VISIBLE[it stays visible in the baseline]
+  CAP --> HELD
+  VISIBLE --> HELD
+```
+
+Suppression is absent from that picture on purpose: it is not a fourth destination, it is the destination
+that hides the others.
 
 ## 3. Fix, don't suppress
 

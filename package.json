@@ -1,6 +1,6 @@
 {
   "name": "slopbuster",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Score a repository for AI-written slop, with a baseline a change may not drop below. 24 built-in rules plus your own linters, one command, and an MCP server for agents.",
   "keywords": [
     "ai",

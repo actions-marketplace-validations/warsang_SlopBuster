@@ -12,6 +12,23 @@ slopbuster upstream
 It fails on a hash mismatch, a file the manifest does not list, or a wiring entry that no longer appears
 in the code. That last check is what stops vendoring from becoming dead weight.
 
+## Pin, copy, verify
+
+```mermaid
+flowchart LR
+  UP[a file from the upstream] --> MAN[vendor/upstreams.json: a commit per upstream, a path and sha256 per file, and wiredTo]
+  MAN --> COPY[the vendored copy, byte for byte]
+  COPY --> VERIFY[slopbuster upstream]
+  MAN --> VERIFY
+  VERIFY -->|a sha256 differs| RED[fails]
+  VERIFY -->|a file the manifest omits| RED
+  VERIFY -->|a wiredTo file or mustContain string is gone| RED
+  VERIFY -->|everything agrees| GREEN[passes]
+```
+
+The third refusal is the one that keeps vendoring honest: an upstream nobody references any more is dead
+weight, and the check says so before a reader does.
+
 ## The three, and what each is for
 
 | Upstream | Licence | Consumed as | The thing we take |

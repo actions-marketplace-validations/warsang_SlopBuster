@@ -3,6 +3,32 @@
 The score is one number from 0 to 100, computed the same way every time from findings that are not
 exempt and not skipped. This page is the exact arithmetic, so a surprising number can be argued with.
 
+## The whole sum, in one picture
+
+Each block below is a section of this page. Read it top to bottom and the number is accounted for.
+
+```mermaid
+flowchart TD
+  F[finding] --> C{rule class}
+  C -->|zero-tolerance| ZT[1, or 0 if it has any finding]
+  C -->|budgeted| BU[1 - count / effectiveBudget, floored at 0]
+  C -->|advisory| AD[1 - 0.25 x min count 4 / 4, never below 0.75]
+  ZT --> SLOP[slop gate: the weighted mean of its rule scores]
+  BU --> SLOP
+  AD --> SLOP
+  PASS[adapter that passes: exit 0, or desloppify above its own minScore] --> AGG[adapter gates]
+  FAILAD[adapter that fails, or crashes at 0] --> AGG
+  SLOP --> MEAN[score = 100 x weighted mean of the gate scores]
+  AGG --> MEAN
+  MEAN --> SKIP{a gate skipped?}
+  SKIP -->|yes| DENOM[it leaves the denominator and lands in Not checked]
+  SKIP -->|no| RATCHET{the ratchet}
+  RATCHET -->|below the floor| RED[fail]
+  RATCHET -->|below the recorded baseline| RED
+  RATCHET -->|a countable finding outside the ledger| RED
+  RATCHET -->|none of those| GREEN[pass]
+```
+
 ## From a finding to a rule score
 
 Every rule declares a **class**:

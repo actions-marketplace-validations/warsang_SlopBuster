@@ -11,6 +11,25 @@ it must catch, and similar code it must leave alone. `test/rule-coverage.test.ts
 no pair, when the positive stops firing, or when the negative starts. A rule that silently matches
 nothing passes every other check in this repository, which is why this one exists.
 
+## What a rule is made of, and how it stays honest
+
+A rule is data plus a check, and the fixture pair is the part that stops it rotting silently.
+
+```mermaid
+flowchart LR
+  R[rule: id, class, weight, severity] --> W[summary · why · fix]
+  R --> CHK[check: reads the masked scan]
+  CHK --> POS[a fixture that must fire]
+  CHK --> NEG[a fixture that must stay silent]
+  POS --> COV[test/rule-coverage.test.ts]
+  NEG --> COV
+  COV -->|either half breaks| RED[the suite fails]
+  R --> CLI[slopbuster rules · slopbuster explain]
+```
+
+A rule with no fixture pair passes every other check in this repository while matching nothing, which is
+the failure this loop exists to catch.
+
 ## Comments (SB1xx)
 
 | Id | Class | What it catches |

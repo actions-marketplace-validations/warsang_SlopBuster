@@ -7,6 +7,24 @@ Three layers, and each one works on its own:
    found.
 3. **The developer's machine** — a pre-commit hook or a `npm run` script, so most of it never reaches CI.
 
+## The three layers, wired
+
+```mermaid
+flowchart TD
+  DEV[a developer machine] --> HOOK[pre-commit: built-in rules only, a fraction of a second]
+  DEV --> SCRIPT[npm run check]
+  AGENT[an agent] --> AGFILE[AGENTS.md: the rules it must not break]
+  AGENT --> SKILL[skills: one runbook per decision]
+  AGENT --> MCP[MCP: slop_check · slop_score · slop_rules · slop_explain · slop_assurance · slop_pipeline]
+  HOOK --> RULES[24 built-in rules]
+  SCRIPT --> FULL[the full gate, adapters included]
+  AGFILE --> FULL
+  SKILL --> FULL
+  MCP --> FULL
+  FULL --> CI[CI: the ratchet nobody merges past]
+  CI --> NIGHT[nightly: --tier deep]
+```
+
 ## Set up
 
 ```bash

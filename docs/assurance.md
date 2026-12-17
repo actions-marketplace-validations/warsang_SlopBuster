@@ -77,6 +77,23 @@ let the rest fail on exit code.
 
 ## Answering a lane
 
+Every lane takes the same three-step decision, and the config keeps the answers apart because they are
+different claims.
+
+```mermaid
+flowchart TD
+  L[six lanes, on every run] --> APPLIES{does the risk apply here?}
+  APPLIES -->|no| WAIVED[waived: a factual claim, eight words, a full stop]
+  APPLIES -->|yes| EXISTS{a checkable artifact exists?}
+  EXISTS -->|yes| EV[evidence: a path that must still exist]
+  EXISTS -->|no| DEBT[debt: the work, and what blocks it]
+  EV --> ROT{still there next run?}
+  ROT -->|no| STALE[the command fails]
+  ROT -->|yes| SAT[satisfied]
+  WAIVED --> ARGUE[a reviewer argues with the sentence]
+  DEBT --> ARGUE
+```
+
 **With evidence**, when something checkable exists:
 
 ```json

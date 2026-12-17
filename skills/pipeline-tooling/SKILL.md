@@ -75,6 +75,20 @@ An adapter that detects on a project file is installed only where that file exis
 a linter the repository has no config for, because installing it would add a dependency nothing runs. Write
 the config first, then install.
 
+The state you are in decides the next command:
+
+```mermaid
+flowchart LR
+  CFG[the adapter is declared] --> M{marker matched?}
+  M -->|no| SKIP[skipped: this project has no such file]
+  M -->|yes| B{is the command on PATH?}
+  B -->|yes| READY[ready: the gate runs it]
+  B -->|no| MARK[marker: the gate would skip]
+  MARK --> SETUP[slopbuster setup --ecosystems ... --yes]
+  SETUP -->|installs, then re-reads| READY
+  SETUP -->|its installer is absent| BLOCKED[blocked, naming the installer]
+```
+
 ## Prove each tool ran
 
 ```bash
