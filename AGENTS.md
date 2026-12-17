@@ -20,8 +20,11 @@ migration, a parser boundary, a retry — runs the loop, and the loop has two ph
 
 ```text
 before code   egm-review -> ponytail on the plan -> the plan diagram, validated by the user
-after code    slopbuster sweep -> slopbuster pipeline -> slopbuster check -> egm-review
+after code    slopbuster sweep -> slopbuster pipeline -> slopbuster check
+              -> walk every new flow in a browser -> egm-review
               -> Specular -> fix -> egm-review again
+closing       the recording, the built diagram and the gif, approved by the user,
+              then into the pull request
 ```
 
 Recurse until a full pass reports no Blocker. A Blocker that survives the second iteration means the fix
@@ -29,8 +32,11 @@ addressed the symptom: write it into the change's planning record as unresolved 
 looping. A reviewer that did not run is `not run`, never "no findings".
 
 Both diagrams are shown in the conversation and kept in `.planning/<date>-<slug>.md` — `## Diagram` before
-the code, `## Closing` after the loop — and the closing one is mirrored into the pull request so review
-starts from the shape rather than the diff.
+the code, `## Closing` after the loop — and both are mirrored into the pull request once the user has
+approved them, so review starts from the shape rather than the diff. The plan shows what was agreed and the
+closing one shows what the code became; the difference between the two is usually the most interesting line
+in the review. Nothing enters a pull request body that the user has not seen, because that body is written
+for the one reader who was not in the conversation.
 
 The plan diagram is a gate. Write no code until the user has validated it, and record who did in the
 `## Diagram` section. A diagram they reject goes back to the EGM pass: a picture someone rejects is usually
@@ -41,7 +47,25 @@ The protocols are vendored rather than paraphrased, so read them where they are:
 `vendor/ponytail/skills/ponytail-debt/SKILL.md`, and Specular's finding format at
 `vendor/specular/skills/validation-workflow/references/findings-json-format.md`. A review run in the same
 context as the work is not an independent review; say that plainly instead of presenting it as one.
-[docs/pipeline.md](docs/pipeline.md#the-loop-around-the-twelve) is the full description.
+[docs/pipeline.md](docs/pipeline.md#the-loop-around-the-thirteen) is the full description.
+
+## Walk the flow you built, and record it
+
+A change that renders something is not verified by a green suite. Drive every flow, button and form it added
+in a real browser before you claim it works, and record the flow once the code has stopped moving:
+
+- **Every new control, clicked once.** A flow you cannot reach is a Blocker, not a note for later.
+- **jsdom is for what has no layout**: a handler, a prop, a render. Routing, a request, hydration, focus, a
+  download and a click that has to land on a real element belong to the browser.
+- **No browser is `not run`, never a pass.** Say which flow you could not drive and why. A green suite is not
+  an answer, because the flow that breaks is the one nobody wrote a spec for.
+- **The recording goes into the pull request**, under `.planning/demo/<date>-<slug>.gif` and referenced by
+  its branch URL with `?raw=true`, because a relative path in a pull request body resolves against the
+  default branch and 404s.
+
+[skills/pipeline-webui/SKILL.md](skills/pipeline-webui/SKILL.md) is the runbook: the harness, the order to
+walk in, the recorder and the size cap. The flows you drove go in the record's `## Walkthrough`, so the next
+reader sees what was verified and what was `not run`.
 
 ## Do not merge a pull request before its checks are green
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.warsang/slopbuster",
-  "description": "Scores a repository for AI-written slop and reports which of twelve quality capabilities are proven.",
+  "description": "Scores a repository for AI-written slop and reports which of thirteen quality capabilities are proven.",
   "repository": {
     "url": "https://github.com/warsang/SlopBuster",
     "source": "github"

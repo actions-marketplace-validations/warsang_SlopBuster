@@ -1,10 +1,10 @@
 # The pipeline layer
 
 The 24 rules score tidiness. The deep lanes record six risks. Neither tells an agent how to stand the
-machinery up in the first place, which is what this layer is for: twelve capabilities, each with a
+machinery up in the first place, which is what this layer is for: thirteen capabilities, each with a
 runbook, a declaration, and a check that fails without the artifact.
 
-## The twelve
+## The thirteen
 
 | Capability | Question | Runbook |
 | --- | --- | --- |
@@ -12,6 +12,7 @@ runbook, a declaration, and a check that fails without the artifact.
 | policy | does this project have rules of its own? | `pipeline-policy` |
 | tooling | does the language toolchain run on every change? | `pipeline-tooling` |
 | contract | can the two halves disagree about a field? | `pipeline-contract` |
+| webui | can every flow the interface offers survive a click by something that did not write it? | `pipeline-webui` |
 | ontology | are the domain concepts written down once? | `pipeline-ontology` |
 | statechart | does a stateful feature have a model? | `pipeline-statechart` |
 | fuzz | does hostile input break the parser? | `assurance-fuzz` |
@@ -21,7 +22,7 @@ runbook, a declaration, and a check that fails without the artifact.
 | chaos | what if a dependency vanishes? | `assurance-chaos` |
 | inventory | is every claimed concept checkable? | `assurance-inventory` |
 
-Six of these reuse the lane skills, which now carry a setup track as well as a decision. Six are new.
+Six of these reuse the lane skills, which now carry a setup track as well as a decision. Seven are new.
 Every runbook has a TypeScript track and a Python track; a repository picks one per capability.
 
 ## Six states, and only one of them counts
@@ -98,18 +99,19 @@ check that gets deleted.
 ```mermaid
 flowchart LR
   P[planning] --> PO[policy] --> T[tooling] --> C[contract]
-  C --> O[ontology] --> S[statechart] --> F[fuzz] --> M[mutation]
+  C --> W[webui] --> O[ontology] --> S[statechart] --> F[fuzz] --> M[mutation]
   M --> D[dst] --> MD[model] --> CH[chaos] --> I[inventory]
 ```
 
-Each one assumes the one before it. The statechart gives the fuzzer its input space; the fuzzer gives the
-mutation score something to measure; the model tells you which invariant is worth two hours of TLC. Doing
-them out of order produces artifacts nobody reads.
+Each one assumes the one before it. The walkthrough comes before the glossary, because the flow is where a
+person notices the word nobody has named. The statechart gives the fuzzer its input space; the fuzzer gives
+the mutation score something to measure; the model tells you which invariant is worth two hours of TLC.
+Doing them out of order produces artifacts nobody reads.
 
-## The loop around the twelve
+## The loop around the thirteen
 
 That ramp says what to build and in which order. It does not say when a change gets reviewed, and a
-checklist of twelve artifacts can be complete on a change nobody argued about. The loop closes that gap,
+checklist of thirteen artifacts can be complete on a change nobody argued about. The loop closes that gap,
 and it is the same loop the maintainers run by hand:
 
 ```mermaid
@@ -122,13 +124,18 @@ flowchart TD
   V -->|approved| CODE[write the code]
   CODE --> SWP[slopbuster sweep]
   SWP --> PIPE[slopbuster pipeline]
-  PIPE --> E2[EGM review of what was built]
+  PIPE --> WALK[walk every new flow in a browser]
+  WALK -->|a flow is broken| CODE
+  WALK --> E2[EGM review of what was built]
   E2 --> SPEC[Specular reproduces each claim]
   SPEC --> FIX[fix the findings]
   FIX --> Q{a pass reports<br/>a Blocker?}
   Q -->|yes, under the cap| E2
-  Q -->|no| D2[built diagram, shown to the user]
-  D2 --> CLOSED[record closed, pull request opened]
+  Q -->|no| REC[record the flow,<br/>draw it as built]
+  REC --> D2[the diagram and the recording,<br/>shown to the user]
+  D2 --> AP{the user approves them?}
+  AP -->|changes requested| REC
+  AP -->|approved| CLOSED[record closed, pull request carrying<br/>both diagrams and the recording]
 ```
 
 **Before the code exists**, in this order and not as a menu:
@@ -154,12 +161,16 @@ there the go-ahead is the sentence in the conversation.
    change, or say which rows the change did not touch.
 1. `slopbuster pipeline` lists every capability and runs the check for each required one. `slopbuster
    check` scores the code. Put `--tier deep` on the nightly job, not on this pass.
-2. `egm-review` again, this time on the change as built rather than the design it came from. A design that
+2. A change that renders something is walked before it is reviewed: every flow, button and form it added,
+   driven in a real browser, and a flow you cannot reach is a Blocker. It comes before EGM because a
+   reviewer should not be reading a screen that does not work, and a green suite is not the walk, because
+   the flow that breaks is the one nobody wrote a spec for. `pipeline-webui` is the runbook.
+3. `egm-review` again, this time on the change as built rather than the design it came from. A design that
    passed can still be implemented into something a reader cannot follow.
-3. Specular's job at this point is reproduction: a finding becomes real by being reproduced at the code
+4. Specular's job at this point is reproduction: a finding becomes real by being reproduced at the code
    level, written where the `specular-findings` adapter reads it. This repository ships that format, not
    the whole upstream workflow, so the honest claim is "the artifact is in the shape the adapter parses".
-4. Fix what the pass found, then review again. The loop exits when a full pass reports no Blocker. It is
+5. Fix what the pass found, then review again. The loop exits when a full pass reports no Blocker. It is
    bounded: a Blocker that survives the second iteration means the fix addressed the symptom, so it goes
    into the record as unresolved with the reason instead of looping. A reviewer that did not run is
    `not run`, never "no findings".
@@ -179,13 +190,24 @@ record, because the conversation is not where a later reader looks:
 | `## Closing` | after the loop exits | the shape as built, next to the claim it satisfies |
 
 The record is `.planning/<date>-<slug>.md` and the runbook is
-[pipeline-planning](../skills/pipeline-planning/SKILL.md). The pull request mirrors the closing diagram so
-a reviewer sees it without opening the file.
+[pipeline-planning](../skills/pipeline-planning/SKILL.md). Both diagrams reach the pull request body, and
+they reach it after the user has approved them, because that body is written for the one reader who was not
+in the conversation: the plan shows what was agreed, the closing one shows what the code became, and the
+difference between the two is usually the most interesting line in the review.
 
 Be precise about who checks that. `slopbuster` classifies a capability by evidence that exists and a check
 command that exits zero; it never reads a planning record. The assertion that both diagrams are present is
 what the project's own `scripts/check-planning.mjs` makes, written from the runbook, and it is the reason
 the runbook tells you to write that script.
+
+### The recording, which is the third artifact
+
+A change that renders something also produces a recording of the flow it added, and it goes into the pull
+request next to the diagrams. It is made by the agent in its own browser after the loop exits, not by CI: a
+CI video shows a test run, and what the reviewer needs to see is the product. Under
+`.planning/demo/<date>-<slug>.gif`, referenced by its branch URL with `?raw=true`, because a relative path
+in a pull request body resolves against the default branch and 404s for the life of the change. The size cap
+and the recorder are in [pipeline-webui](../skills/pipeline-webui/SKILL.md).
 
 ## When a check finds a bug: the class gate
 
@@ -207,16 +229,17 @@ cleanup, so a class rule is retired the first time it is wrong twice. The runboo
 
 ## What this layer cannot do
 
-- **It cannot decide the capabilities.** The tool knows twelve names and their questions. Whether a
+- **It cannot decide the capabilities.** The tool knows thirteen names and their questions. Whether a
   particular repository has a contract to share is a judgement about that repository.
 - **It cannot tell a good waiver from a lazy one.** It enforces that the sentence exists and is a
   sentence. Review is what separates them.
 - **It does not run the setup.** The runbooks tell an agent what to install, what to write, and what to
   check. Writing the files is the agent's work, which is why each runbook ends with a command that fails
   until it is done.
-- **It cannot see the loop.** Whether the review ran, whether the reviewer was independent, and whether a
-  diagram was drawn are facts about a conversation, not about a file. What the tool sees is the record the
-  loop leaves behind, which is the whole reason the record exists.
+- **It cannot see the loop.** Whether the review ran, whether the reviewer was independent, whether a
+  diagram was drawn, and whether a flow was actually clicked are facts about a conversation, not about a
+  file. What the tool sees is the record the loop leaves behind, which is the whole reason the record
+  exists.
 - **It cannot decide what the sweep found.** `slopbuster sweep` counts shared words and risk signals. It
   does not know that `amount` is cents, and it does not know that a `setTimeout` matters, so every row is a
   question and the command never fails a run. See [The sweep](sweep.md).

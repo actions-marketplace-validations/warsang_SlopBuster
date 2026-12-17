@@ -64,8 +64,9 @@ the upstream model checker ran.
 ## Step two: open a record for a risky change
 
 A change that touches a schema, a payment, an auth path, a migration, a parser boundary or a retry gets a
-short file. One page is enough, and the check only enforces that it exists and has the sections: five of
-them, opened before the work and closed after it.
+short file. One page is enough, and the check only enforces that it exists and has the sections: six of
+them, opened before the work and closed after it. A change that renders something fills in the sixth with
+the flows it drove.
 
 ````markdown
 <!-- .planning/2026-03-billing-retry.md -->
@@ -85,6 +86,11 @@ flowchart LR
 
 ## Ceiling and trigger
 Shortcut: retry twice with the same key. Replace when the provider ships native retry (their changelog 4.2).
+
+## Walkthrough
+- driven: the retry flow from the invoice page, the empty list, and escape on the confirm dialog
+- could not drive: the 3-D Secure redirect, no sandbox credential (not run)
+- recorded: `.planning/demo/2026-12-17-retry-payment.gif`
 
 ## Closing
 - EGM, second pass: no Blocker. Two Majors fixed, one recorded as a trade-off below.
@@ -109,14 +115,20 @@ flowchart LR
 
 1. `slopbuster pipeline` for the capability report, `slopbuster check` for the score. `--tier deep` belongs
    in the nightly job; it is not part of this pass.
-2. `egm-review` again, on the diff rather than the design. This is the pass that catches a design nobody
+2. Walk every flow, button and form the change added, in a real browser, and fill in `## Walkthrough`. A
+   flow you cannot reach is a Blocker; a flow you could not drive is `not run`. A green suite is not the
+   walk, because the flow that breaks is the one nobody wrote a spec for. The runbook is
+   [pipeline-webui](../pipeline-webui/SKILL.md).
+3. `egm-review` again, on the diff rather than the design. This is the pass that catches a design nobody
    could have implemented as written.
-3. Specular reproduces each surviving claim at the code level and writes `spec/findings.json`.
-4. Fix, then review again. Exit when a full pass reports no Blocker. A Blocker that survives the second
+4. Specular reproduces each surviving claim at the code level and writes `spec/findings.json`.
+5. Fix, then review again. Exit when a full pass reports no Blocker. A Blocker that survives the second
    iteration means the fix addressed the symptom: write it under `## Closing` as unresolved with the
    reason, rather than looping until the budget is gone.
-5. Fill in `## Closing` with what the loop settled and the diagram as built, and show that diagram to the
-   user. Mirror it into the pull request so review starts from the shape, not the diff.
+6. Record the flow once the code has stopped moving, then fill in `## Closing` with what the loop settled
+   and the diagram as built, and show the diagram and the recording to the user. Both diagrams and the
+   recording go into the pull request body after they approve them, so review starts from the shape rather
+   than the diff, and from the screen rather than a description of it.
 
 A reviewer that did not run is `not run`. Never count it as a pass with no findings.
 
@@ -155,10 +167,12 @@ them where the adapter can read them:
 }
 ```
 
-The check asserts six things: the protocols are present, every `.planning/*.md` has the five sections, a
+The check asserts seven things: the protocols are present, every `.planning/*.md` has the six sections, a
 record with a `## Closing` section carries both fenced `mermaid` blocks, any file there has a ceiling and a
 trigger that is not the word "later", a record that was closed names whether its EGM pass was independent,
-and a record that reached the code names who validated its diagram.
+a record that reached the code names who validated its diagram, and a `## Walkthrough` section that either
+names the flows that were driven with the recording, or says in one sentence why the change renders
+nothing.
 
 `slopbuster` itself never reads these files. It reports the capability as proven when the evidence paths
 exist and this command exits zero, which is why the command has to be written: it is the only part of this
@@ -169,7 +183,9 @@ runbook that bites.
 - The three protocols are in the repository, not in someone's memory.
 - A risky change has a one-page record, opened before the code and closed after it.
 - The plan diagram was shown to the user and validated by them before the code, and the built diagram after
-  the loop.
+  the loop. Both are in the pull request body once they are approved.
+- A change that renders something names the flows it drove in `## Walkthrough`, or says why it drove none,
+  and carries its recording where the reviewer can open it.
 - The closing pass reports no Blocker, or the record says which Blocker is unresolved and why.
 - A review is run by a context that did not write the change, or the record says it was not.
 

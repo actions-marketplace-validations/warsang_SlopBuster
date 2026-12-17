@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rmSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRepo, removeRepo, scan } from './helpers.ts';
 import { ConfigError } from '../src/core/errors.ts';
-import { evaluatePipeline, parsePipeline } from '../src/core/pipeline.ts';
+import { PIPELINE_CAPABILITIES, evaluatePipeline, parsePipeline } from '../src/core/pipeline.ts';
 import type { PipelineExec } from '../src/core/pipeline.ts';
 import { runEngine } from '../src/core/engine.ts';
 import { resolveConfig, validateUserConfig } from '../src/core/config.ts';
@@ -160,4 +160,36 @@ test('the deep tier runs the check and fails when it fails', async () => {
   } finally {
     removeRepo(root);
   }
+});
+
+test('the json schema names exactly the capabilities the loader accepts, and nothing else', () => {
+  const schema = JSON.parse(
+    readFileSync(new URL('../schema/slopbuster.config.schema.json', import.meta.url), 'utf8'),
+  ) as {
+    properties: {
+      pipeline: {
+        propertyNames: { enum: readonly string[] };
+        properties: { required: { items: { enum: readonly string[] } } };
+      };
+    };
+  };
+  const pipeline = schema.properties.pipeline;
+  const known = [...PIPELINE_CAPABILITIES].sort();
+  const isCapability = (entry: string): boolean => entry !== 'required' && !entry.startsWith('_');
+  assert.deepEqual(
+    [...pipeline.propertyNames.enum].filter(isCapability).sort(),
+    known,
+    'the schema accepts a capability name the loader rejects, or the reverse, so an editor and the tool disagree',
+  );
+  assert.deepEqual(
+    [...pipeline.properties.required.items.enum].sort(),
+    known,
+    'pipeline.required names a different set of capabilities than the loader does',
+  );
+});
+
+test('a capability added to the code is a capability the docs can declare', () => {
+  assert.ok(PIPELINE_CAPABILITIES.includes('webui'), 'the webui capability must be known to the tool');
+  const parsed = parsePipeline({ required: ['webui'], webui: { evidence: ['e2e'] } });
+  assert.deepEqual(parsed.required, ['webui']);
 });

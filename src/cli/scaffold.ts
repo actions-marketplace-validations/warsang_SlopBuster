@@ -93,6 +93,10 @@ Rules that bind you:
 8. **A finding is a class, not an instance.** Name the shape, hunt the other places it is written, fix them
    together, and land a check that fails on the next one. A check that caught one instance and cannot catch
    its sibling is a search box, not a gate.
+9. **A change that renders something gets walked, then recorded.** Drive every flow, button and form you
+   added in a real browser before you claim it works, and record the flow for the operator. A passing suite
+   is not the walk: it covers the flows somebody wrote down, and the one that breaks is the one nobody did.
+   No browser is \`not run\`, never a pass.
 `;
 
 export const BRIEF_TEMPLATE_HEADER = `# SlopBuster fix brief

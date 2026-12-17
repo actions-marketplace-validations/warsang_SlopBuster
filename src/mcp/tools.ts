@@ -84,7 +84,7 @@ export const TOOL_SPECS: readonly ToolSpec[] = [
   {
     name: 'slop_pipeline',
     description:
-      'Report the twelve pipeline capabilities an agent sets up, such as tooling, contract, fuzz and mutation: which are proven, scaffolded, missing, broken, waived or carried as debt, and the artifact each one needs. Set runChecks to also run the declared check commands, which can take minutes.',
+      'Report the thirteen pipeline capabilities an agent sets up, such as tooling, contract, webui, fuzz and mutation: which are proven, scaffolded, missing, broken, waived or carried as debt, and the artifact each one needs. Set runChecks to also run the declared check commands, which can take minutes.',
     inputSchema: {
       type: 'object',
       properties: {

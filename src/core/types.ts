@@ -245,6 +245,7 @@ export type PipelineCapability =
   | 'policy'
   | 'tooling'
   | 'contract'
+  | 'webui'
   | 'ontology'
   | 'statechart'
   | 'fuzz'

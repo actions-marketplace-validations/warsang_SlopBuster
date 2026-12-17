@@ -112,9 +112,10 @@ the end of it.
 ```mermaid
 flowchart LR
   A[slopbuster sweep] --> B[slopbuster pipeline] --> C[slopbuster check]
-  C --> D[egm-review on what was built] --> E[Specular reproduces each claim] --> F[fix]
+  C --> W[walk every new flow in a browser] --> D[egm-review on what was built]
+  D --> E[Specular reproduces each claim] --> F[fix]
   F --> D
-  D -->|no Blocker| G[the built diagram, then the pull request]
+  D -->|no Blocker| G[the recording and the built diagram, then the pull request]
 ```
 
 Step 2 is where the loop returns to after every fix, until a pass reports no Blocker.
@@ -122,18 +123,23 @@ Step 2 is where the loop returns to after every fix, until a pass reports no Blo
 0. `slopbuster sweep` for what the change shares with the rest of the tree, and for the risk lanes it grew.
    A row it reports is answered in the change or named as untouched; nothing else is an answer.
 1. `slopbuster pipeline` for the capabilities, `slopbuster check` for the score.
-2. `egm-review` on the change as built, not the design it came from.
-3. Specular reproduces each surviving claim at the code level, into `spec/findings.json` where the
+2. Walk every flow, button and form the change added in a real browser. A flow you cannot reach is a
+   Blocker; a flow you could not drive is `not run`, written in the record. A green suite is not the walk.
+   [skills/pipeline-webui](../pipeline-webui/SKILL.md) is the runbook.
+3. `egm-review` on the change as built, not the design it came from.
+4. Specular reproduces each surviving claim at the code level, into `spec/findings.json` where the
    `specular-findings` adapter reads it.
-4. Fix, then review again. Stop when a pass reports no Blocker; a Blocker that survives the second
+5. Fix, then review again. Stop when a pass reports no Blocker; a Blocker that survives the second
    iteration is recorded as unresolved rather than looped.
-5. Draw what was built and show it to the user, in the conversation and in the planning record.
+6. Record the flow once the code has stopped moving, draw what was built, and show both to the user, in the
+   conversation and in the planning record. Both diagrams and the recording reach the pull request after
+   they approve them.
 
 Before writing code the same loop runs the other way: `egm-review` on the design, `ponytail` on the plan it
 leaves standing, then the plan diagram, which the user validates before any code is written. A diagram they
 reject goes back to the review, and silence is not approval.
 [skills/pipeline-planning](../pipeline-planning/SKILL.md) is the runbook and
-[docs/pipeline.md](../../docs/pipeline.md#the-loop-around-the-twelve) is the full description.
+[docs/pipeline.md](../../docs/pipeline.md#the-loop-around-the-thirteen) is the full description.
 
 A review run in the same context as the work is not an independent review. If no second context is
 available, say so rather than presenting the pass as fresh eyes.

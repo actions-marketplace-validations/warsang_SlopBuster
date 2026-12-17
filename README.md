@@ -7,7 +7,7 @@ queue twice under load. A parser throws on the input nobody typed. The frontend 
 about a field name and only the browser notices. The suite goes green when you delete the logic. Linters
 see shapes, and those failures live in behaviour that nobody wrote down.
 
-SlopBuster is a working method for that second half. Twelve capabilities describe what a project of your
+SlopBuster is a working method for that second half. Thirteen capabilities describe what a project of your
 shape needs, and each one carries a runbook an agent follows: the artifact to create, a TypeScript track,
 a Python track, and the command that proves the result. SlopBuster records which capabilities are proven
 and fails a run that claims one without proof.
@@ -32,7 +32,7 @@ flowchart LR
   F --> C
 ```
 
-## The twelve capabilities
+## The thirteen capabilities
 
 Each one settles a question, and a runbook says how to answer it in your language.
 
@@ -42,6 +42,7 @@ Each one settles a question, and a runbook says how to answer it in your languag
 | policy | does this project have rules of its own? | a project rule, plus a fixture that must fire on it |
 | tooling | do the linters and type checkers run on every change? | a `doctor --require` run over the tools the project uses |
 | contract | can the frontend and the backend disagree about a field? | a schema the server owns, and a check that regenerates the client |
+| webui | can every flow the interface offers survive a click by something that did not write it? | a browser suite per flow, a recorder, and the flows each change drove |
 | ontology | are the domain concepts written down once? | a glossary, branded types, and invariant rules |
 | statechart | does a stateful feature have a model? | a machine definition, and tests that walk it |
 | fuzz | what happens on hostile input? | a property suite, and a target over the parser |
@@ -52,10 +53,10 @@ Each one settles a question, and a runbook says how to answer it in your languag
 | inventory | is every claimed concept checkable? | the ledger pairing each concept with its check |
 
 Six of these are the deep-risk lanes this project started from: mutation, fuzz, model, dst, chaos and
-inventory. They answer risks the code already carries. The other six arrive earlier, when whole families
+inventory. They answer risks the code already carries. The other seven arrive earlier, when whole families
 of defect can still be kept out of the code.
 
-The twelve run in one order, and a change meets them between two reviews: one of the design, one of
+The thirteen run in one order, and a change meets them between two reviews: one of the design, one of
 what was built.
 
 ```mermaid
@@ -63,20 +64,23 @@ flowchart LR
   A[design] --> B[EGM] --> C[ponytail] --> D[plan diagram]
   D --> V{you validate it}
   V -->|changes requested| B
-  V -->|approved| E[the code] --> F[slopbuster pipeline] --> G[EGM]
-  G --> H[Specular] --> I[fix] --> G
-  G -->|no Blocker| J[built diagram]
+  V -->|approved| E[the code] --> F[slopbuster pipeline] --> G[walking every new flow]
+  G --> H[EGM]
+  H --> I[Specular] --> J[fix] --> H
+  H -->|no Blocker| K[the recording and the built diagram]
 ```
 
 `egm-review` before the code, then `ponytail` on the plan it leaves standing, then the plan diagram, which
-you validate before any code is written. After the code: `slopbuster pipeline`, then EGM again on what was built, then Specular's
-reproduction, then the fixes. Recurse until a pass reports no Blocker; a Blocker that survives two
-iterations goes into the record as unresolved rather than looping. Both diagrams are drawn in the
-conversation and kept in the change's planning record. The full description, including when the loop is
-required, is [docs/pipeline.md](docs/pipeline.md#the-loop-around-the-twelve).
+you validate before any code is written. After the code: `slopbuster pipeline`, every new flow walked in a
+real browser, then EGM again on what was built, then Specular's reproduction, then the fixes. Recurse until
+a pass reports no Blocker; a Blocker that survives two iterations goes into the record as unresolved rather
+than looping. The flow the change added is then recorded once, next to the built diagram, and both are
+shown to you. Both diagrams and the recording reach the pull request body once you approve them, so review
+starts from the shape and from the screen rather than from the diff. The full description, including when
+the loop is required, is [docs/pipeline.md](docs/pipeline.md#the-loop-around-the-thirteen).
 
 Every capability has a runbook under `skills/`, and [skills/pipeline/SKILL.md](skills/pipeline/SKILL.md)
-routes to all twelve. An agent that installs one skill gets the map; an agent that installs all of them
+routes to all thirteen. An agent that installs one skill gets the map; an agent that installs all of them
 can take a repository from nothing to a pipeline that proves itself.
 
 ## How a capability becomes proven
@@ -123,7 +127,7 @@ the sentence exists and runs to eight words; a reviewer decides whether it is tr
 | --- | --- |
 | `slopbuster check` | a required capability is declared, and its evidence exists |
 | `slopbuster check --tier deep` | the same, and every declared check command passes |
-| `slopbuster pipeline` | all twelve, each with its state, and the check for every required one |
+| `slopbuster pipeline` | all thirteen, each with its state, and the check for every required one |
 | `slopbuster doctor --require a,b` | the named tools are `ready`, where `marker` counts as a failure |
 | `slopbuster sweep` | what the whole tree shares: values with no owner, unit-bearing names, and the signal each risk lane can see |
 
@@ -133,7 +137,7 @@ job. A check too slow to run is a check that gets deleted.
 Five rows from a project partway through:
 
 ```text
-pipeline  12 capabilities · 2 required
+pipeline  13 capabilities · 2 required
 
  * tooling     proven       eslint.config.mjs, tsconfig.json · check passed: node scripts/check-tooling.mjs
  * contract    proven       contract/openapi.yaml · check passed: node scripts/check-contract.mjs
@@ -226,7 +230,7 @@ node bin/slopbuster.ts setup       # the declared toolchain, per ecosystem, and 
 node bin/slopbuster.ts baseline    # record where the score starts
 node bin/slopbuster.ts check       # run the rules and the adapters
 node bin/slopbuster.ts sweep       # the tree's shared values and the signals each lane sees
-node bin/slopbuster.ts pipeline    # the twelve capabilities, and their state
+node bin/slopbuster.ts pipeline    # the thirteen capabilities, and their state
 ```
 
 Every command answers one question, and the answer is a file or an exit code rather than an opinion:
@@ -245,7 +249,7 @@ flowchart TD
   SCORE --> OUT
   DOC --> STATE[ready, marker or skipped, per adapter]
   SETUP --> STATE
-  PIPE --> CAP[six states, twelve capabilities]
+  PIPE --> CAP[six states, thirteen capabilities]
   ASSURE --> LANE[evidence, waiver or debt, per lane]
 ```
 
@@ -298,7 +302,7 @@ are config files with no binary behind them.
 
 ## The score underneath
 
-The twelve capabilities describe machinery. The score describes the code in front of you, and it comes
+The thirteen capabilities describe machinery. The score describes the code in front of you, and it comes
 from two sources:
 
 - 24 built-in rules for the shapes above. Each has an id, a written reason, and a fix, so a finding can
@@ -397,7 +401,7 @@ cp -r /path/to/SlopBuster/skills/slopbuster .claude/skills/          # what to d
 
 | Skill | When an agent reads it |
 | --- | --- |
-| `skills/pipeline/` | before touching a project's quality setup: the twelve, their order, the states |
+| `skills/pipeline/` | before touching a project's quality setup: the thirteen, their order, the states |
 | `skills/pipeline-*` | one capability at a time, from plan to a check command that passes |
 | `skills/assurance/` | a deep lane is claimed and the evidence needs checking |
 | `skills/pipeline-bugclass/` | any check or incident found one bug, and the rest of the class is still out there |
@@ -428,7 +432,7 @@ client that reads that file finds the server already pointed at the checkout.
 
 | Tool | Answers |
 | --- | --- |
-| `slop_pipeline` | which of the twelve are proven, scaffolded, missing or carried as debt |
+| `slop_pipeline` | which of the thirteen are proven, scaffolded, missing or carried as debt |
 | `slop_check` | the full run: verdict, score, findings grouped by rule with the fix for each |
 | `slop_score` | one line with the score and the verdict, built-in rules only |
 | `slop_rules` | every rule with its class, weight and severity |
@@ -442,7 +446,7 @@ sequenceDiagram
   participant Engine as engine
   Agent->>MCP: tools/call slop_pipeline
   MCP->>Engine: read config, stat evidence
-  Engine-->>MCP: twelve rows with state
+  Engine-->>MCP: thirteen rows with state
   MCP-->>Agent: which runbook to open next
   Agent->>MCP: tools/call slop_check
   MCP->>Engine: rules and adapters
@@ -506,7 +510,7 @@ None of the 586 findings was a bug. The scariest clusters were opened and read: 
 was a fallback that throws outside development, the empty catch degraded to "unknown", and the "leaked"
 credentials were a secret scanner's own expected-output fixtures.
 
-That result is the argument for the twelve capabilities. Rules describe the shape of code, and code can
+That result is the argument for the thirteen capabilities. Rules describe the shape of code, and code can
 have the wrong shape and still work. The empty catch beside the audit-log write is a hundred times more
 convincing when a chaos run removes the audit service and shows what the caller receives. Correctness
 belongs to the lanes, and the score is what keeps the cheap layer honest.
@@ -560,7 +564,7 @@ Written down from the run above, so you can calibrate before you trust a number.
 
 | Page | What it answers |
 | --- | --- |
-| [Pipeline](docs/pipeline.md) | the twelve capabilities, the six states, and the order to adopt them |
+| [Pipeline](docs/pipeline.md) | the thirteen capabilities, the six states, and the order to adopt them |
 | [Deep assurance](docs/assurance.md) | the six risk lanes and what each needs from an agent |
 | [The sweep](docs/sweep.md) | the corpus-wide candidates, the lane signals, and the two moments each runs |
 | [Principles](docs/principles.md) | the thirteen rules the design follows, and where each came from |

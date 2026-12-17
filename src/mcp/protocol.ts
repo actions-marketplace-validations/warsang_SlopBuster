@@ -5,7 +5,7 @@ const SUPPORTED_VERSIONS: readonly string[] = ['2025-06-18', '2025-03-26', '2024
 const INSTRUCTIONS = [
   'Scores a repository from 0 to 100 and fails when the score goes down.',
   'Call slop_score for a fast answer, slop_check after changing code, slop_explain to understand a rule, and slop_assurance before claiming a deep risk was handled.',
-  'Call slop_pipeline to see which of the twelve setup capabilities this repository has proven, which are scaffolded, and which nobody has started.',
+  'Call slop_pipeline to see which of the thirteen setup capabilities this repository has proven, which are scaffolded, and which nobody has started.',
   `Project home: ${toolWebsite()}`,
 ].join(' ');
 

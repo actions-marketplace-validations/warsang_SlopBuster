@@ -5,8 +5,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ASSURANCE_LANES } from '../src/core/assurance.ts';
 import { PIPELINE_CAPABILITIES } from '../src/core/pipeline.ts';
+import type { PipelineCapability } from '../src/core/types.ts';
 
 const SKILLS = fileURLToPath(new URL('../skills/', import.meta.url));
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 interface Frontmatter {
   readonly name: string;
@@ -129,4 +131,69 @@ test('the snippet an adopting project installs carries both new rules', () => {
   const scaffold = readFileSync(new URL('../src/cli/scaffold.ts', import.meta.url), 'utf8');
   assert.match(scaffold, /slopbuster sweep/, 'the installed AGENTS snippet never mentions the sweep');
   assert.match(scaffold, /A finding is a class/, 'the installed AGENTS snippet never mentions the class hunt');
+});
+
+interface CapabilityTable {
+  readonly file: string;
+  readonly heading: RegExp;
+}
+
+const CAPABILITY_TABLES: readonly CapabilityTable[] = [
+  { file: 'README.md', heading: /^## The thirteen capabilities$/ },
+  { file: 'docs/pipeline.md', heading: /^## The thirteen$/ },
+  { file: 'skills/pipeline/SKILL.md', heading: /^## Which runbook$/ },
+];
+
+function capabilityRows(table: CapabilityTable): readonly string[] {
+  const lines = readFileSync(join(ROOT, table.file), 'utf8').split('\n');
+  const start = lines.findIndex((line) => table.heading.exec(line) !== null);
+  assert.notEqual(start, -1, `${table.file} has no section matching ${table.heading}`);
+  const rows: string[] = [];
+  for (const line of lines.slice(start + 1)) {
+    if (line.startsWith('## ')) break;
+    const first = (line.split('|')[1] ?? '').trim();
+    if (PIPELINE_CAPABILITIES.includes(first as PipelineCapability)) rows.push(first);
+  }
+  return rows;
+}
+
+test('every page that enumerates the capabilities enumerates all of them', () => {
+  const known = [...PIPELINE_CAPABILITIES].sort();
+  for (const table of CAPABILITY_TABLES) {
+    const rows = capabilityRows(table);
+    assert.deepEqual(
+      [...rows].sort(),
+      known,
+      `${table.file} lists ${rows.length} of the ${known.length} capabilities, so a reader of that page cannot see the rest`,
+    );
+  }
+});
+
+test('the webui runbook carries the walkthrough, the recorder and the line between jsdom and a browser', () => {
+  const skill = readSkill('pipeline-webui');
+  for (const [pattern, why] of [
+    [/jsdom/, 'the runbook never says which level a component test is allowed to cover'],
+    [/recordVideo/, 'the runbook never names a way to record the flow'],
+    [/\.gif/, 'the runbook never says what artifact the change leaves behind'],
+    [/not run/, 'the runbook never says what an agent without a browser must report'],
+    [/## Boundary/, 'the runbook never says what a passing suite does not prove'],
+  ] as const) {
+    assert.match(skill.body, pattern, `pipeline-webui ${why}`);
+  }
+  assert.match(
+    readSkill('pipeline-planning').body,
+    /## Walkthrough/,
+    'the record has no section for the flows a change drove, so the walkthrough leaves no trace',
+  );
+  assert.match(
+    readSkill('pipeline').body,
+    /pipeline-webui/,
+    'the dispatcher never routes to the webui runbook',
+  );
+});
+
+test('the snippet tells an adopting agent to walk and record a rendered change', () => {
+  const scaffold = readFileSync(new URL('../src/cli/scaffold.ts', import.meta.url), 'utf8');
+  assert.match(scaffold, /gets walked, then recorded/, 'the installed AGENTS snippet never mentions the walk');
+  assert.match(scaffold, /not run/, 'the installed snippet never says what a missing browser is');
 });
