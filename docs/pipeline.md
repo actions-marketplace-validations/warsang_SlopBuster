@@ -8,7 +8,7 @@ runbook, a declaration, and a check that fails without the artifact.
 
 | Capability | Question | Runbook |
 | --- | --- | --- |
-| planning | was this argued before it was written? | `pipeline-planning` |
+| planning | was this argued before it was written, and closed once it is built? | `pipeline-planning` |
 | policy | does this project have rules of its own? | `pipeline-policy` |
 | tooling | does the language toolchain run on every change? | `pipeline-tooling` |
 | contract | can the two halves disagree about a field? | `pipeline-contract` |
@@ -87,6 +87,82 @@ Each one assumes the one before it. The statechart gives the fuzzer its input sp
 mutation score something to measure; the model tells you which invariant is worth two hours of TLC. Doing
 them out of order produces artifacts nobody reads.
 
+## The loop around the twelve
+
+That ramp says what to build and in which order. It does not say when a change gets reviewed, and a
+checklist of twelve artifacts can be complete on a change nobody argued about. The loop closes that gap,
+and it is the same loop the maintainers run by hand:
+
+```mermaid
+flowchart TD
+  D[design] --> E1[EGM review]
+  E1 --> PT[ponytail on the plan]
+  PT --> D1[plan diagram, shown to the user]
+  D1 --> V{the user validates it?}
+  V -->|changes requested| E1
+  V -->|approved| CODE[write the code]
+  CODE --> PIPE[slopbuster pipeline]
+  PIPE --> E2[EGM review of what was built]
+  E2 --> SPEC[Specular reproduces each claim]
+  SPEC --> FIX[fix the findings]
+  FIX --> Q{a pass reports<br/>a Blocker?}
+  Q -->|yes, under the cap| E2
+  Q -->|no| D2[built diagram, shown to the user]
+  D2 --> CLOSED[record closed, pull request opened]
+```
+
+**Before the code exists**, in this order and not as a menu:
+
+1. `egm-review` on the design. It is the only step that catches "this is the wrong feature".
+2. `ponytail` on the plan it produced. It is the only step that stops a speculative abstraction, which is
+   cheap to cut before the file exists and expensive to cut after.
+3. The plan diagram, shown to the user, who validates it before any code is written. What is being built,
+   drawn once, so the validation has something specific to reject. A diagram the user rejects goes back to
+   the EGM pass rather than straight to a redraw: a picture someone rejects is usually a design they
+   reject.
+
+**No first line of code until the user answers.** Silence is not approval, an unanswered diagram is not a
+design, and an agent that reads "they did not object" as a yes has skipped the only step that costs nothing
+before the code exists. A change small enough to skip the record is small enough to skip the diagram, and
+there the go-ahead is the sentence in the conversation.
+
+**After the code exists**, in this order:
+
+1. `slopbuster pipeline` lists every capability and runs the check for each required one. `slopbuster
+   check` scores the code. Put `--tier deep` on the nightly job, not on this pass.
+2. `egm-review` again, this time on the change as built rather than the design it came from. A design that
+   passed can still be implemented into something a reader cannot follow.
+3. Specular's job at this point is reproduction: a finding becomes real by being reproduced at the code
+   level, written where the `specular-findings` adapter reads it. This repository ships that format, not
+   the whole upstream workflow, so the honest claim is "the artifact is in the shape the adapter parses".
+4. Fix what the pass found, then review again. The loop exits when a full pass reports no Blocker. It is
+   bounded: a Blocker that survives the second iteration means the fix addressed the symptom, so it goes
+   into the record as unresolved with the reason instead of looping. A reviewer that did not run is
+   `not run`, never "no findings".
+
+The loop is for the same changes planning already calls risky: a schema, a payment, an auth path, a
+migration, a parser boundary, a retry. A typo fix does not owe anyone two review passes, and a pipeline
+that demands one is a pipeline people route around.
+
+## Two diagrams, both artifacts
+
+The workflow says show the user. Both diagrams are drawn in the conversation and kept in the planning
+record, because the conversation is not where a later reader looks:
+
+| Section | When | What it shows |
+| --- | --- | --- |
+| `## Diagram` | before the code | the shape being built: components, data flow, or the state machine |
+| `## Closing` | after the loop exits | the shape as built, next to the claim it satisfies |
+
+The record is `.planning/<date>-<slug>.md` and the runbook is
+[pipeline-planning](../skills/pipeline-planning/SKILL.md). The pull request mirrors the closing diagram so
+a reviewer sees it without opening the file.
+
+Be precise about who checks that. `slopbuster` classifies a capability by evidence that exists and a check
+command that exits zero; it never reads a planning record. The assertion that both diagrams are present is
+what the project's own `scripts/check-planning.mjs` makes, written from the runbook, and it is the reason
+the runbook tells you to write that script.
+
 ## What this layer cannot do
 
 - **It cannot decide the capabilities.** The tool knows twelve names and their questions. Whether a
@@ -96,3 +172,6 @@ them out of order produces artifacts nobody reads.
 - **It does not run the setup.** The runbooks tell an agent what to install, what to write, and what to
   check. Writing the files is the agent's work, which is why each runbook ends with a command that fails
   until it is done.
+- **It cannot see the loop.** Whether the review ran, whether the reviewer was independent, and whether a
+  diagram was drawn are facts about a conversation, not about a file. What the tool sees is the record the
+  loop leaves behind, which is the whole reason the record exists.

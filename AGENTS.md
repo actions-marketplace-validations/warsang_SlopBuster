@@ -12,6 +12,36 @@ node bin/slopbuster.ts check
 Paste the real output. `not run` is an acceptable answer; "should work" is not. A scoped run
 (`--rules SB301`) is a scoped run: never present it as the full gate.
 
+## Run the loop, not only the gate
+
+The gate scores the code in front of it. It cannot tell you the design was wrong, and it cannot tell you
+the design survived contact with the code. A risky change — a schema, a payment, an auth path, a
+migration, a parser boundary, a retry — runs the loop, and the loop has two phases:
+
+```text
+before code   egm-review -> ponytail on the plan -> the plan diagram, validated by the user
+after code    slopbuster pipeline -> slopbuster check -> egm-review -> Specular -> fix -> egm-review again
+```
+
+Recurse until a full pass reports no Blocker. A Blocker that survives the second iteration means the fix
+addressed the symptom: write it into the change's planning record as unresolved with the reason instead of
+looping. A reviewer that did not run is `not run`, never "no findings".
+
+Both diagrams are shown in the conversation and kept in `.planning/<date>-<slug>.md` — `## Diagram` before
+the code, `## Closing` after the loop — and the closing one is mirrored into the pull request so review
+starts from the shape rather than the diff.
+
+The plan diagram is a gate. Write no code until the user has validated it, and record who did in the
+`## Diagram` section. A diagram they reject goes back to the EGM pass: a picture someone rejects is usually
+a design they reject. Silence is not approval.
+
+The protocols are vendored rather than paraphrased, so read them where they are:
+`vendor/elephant-goldfish-model/skills/egm-review/SKILL.md`,
+`vendor/ponytail/skills/ponytail-debt/SKILL.md`, and Specular's finding format at
+`vendor/specular/skills/validation-workflow/references/findings-json-format.md`. A review run in the same
+context as the work is not an independent review; say that plainly instead of presenting it as one.
+[docs/pipeline.md](docs/pipeline.md#the-loop-around-the-twelve) is the full description.
+
 ## Do not merge a pull request before its checks are green
 
 ```bash

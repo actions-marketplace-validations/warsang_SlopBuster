@@ -87,6 +87,36 @@ protocol itself states: a review run in the same context as the work is not an i
 If you cannot get a separate reviewer, say that plainly rather than presenting a same-context read as
 a fresh-eyes one.
 
+## When the gate is green
+
+A green gate says the code avoids known bad shapes. It does not say the change was the right one, and it
+does not say the design survived contact with the implementation. For a risky change — a schema, a
+payment, an auth path, a migration, a parser boundary, a retry — the gate is the middle of the work, not
+the end of it.
+
+```text
+slopbuster pipeline -> slopbuster check -> egm-review -> Specular -> fix -> egm-review again
+```
+
+Repeat from step 2 after every fix, until a pass reports no Blocker.
+
+1. `slopbuster pipeline` for the capabilities, `slopbuster check` for the score.
+2. `egm-review` on the change as built, not the design it came from.
+3. Specular reproduces each surviving claim at the code level, into `spec/findings.json` where the
+   `specular-findings` adapter reads it.
+4. Fix, then review again. Stop when a pass reports no Blocker; a Blocker that survives the second
+   iteration is recorded as unresolved rather than looped.
+5. Draw what was built and show it to the user, in the conversation and in the planning record.
+
+Before writing code the same loop runs the other way: `egm-review` on the design, `ponytail` on the plan it
+leaves standing, then the plan diagram, which the user validates before any code is written. A diagram they
+reject goes back to the review, and silence is not approval.
+[skills/pipeline-planning](../pipeline-planning/SKILL.md) is the runbook and
+[docs/pipeline.md](../../docs/pipeline.md#the-loop-around-the-twelve) is the full description.
+
+A review run in the same context as the work is not an independent review. If no second context is
+available, say so rather than presenting the pass as fresh eyes.
+
 ## Deep-risk lanes
 
 `slopbuster assurance` lists six lanes, and five of them need a judgement rather than a command. Each

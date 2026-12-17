@@ -27,7 +27,7 @@ export const PIPELINE_CAPABILITIES: readonly PipelineCapability[] = [
 ];
 
 export const CAPABILITY_QUESTIONS: Readonly<Record<PipelineCapability, string>> = {
-  planning: 'Is a change argued before it is written, and reviewed by a context that did not write it?',
+  planning: 'Is a change argued before it is written, reviewed by a context that did not write it, and closed once it is built?',
   policy: 'Does this project have rules of its own, checked the same way as the built-in ones?',
   tooling: 'Do the language linters, type checkers and secret scanners run on every change?',
   contract: 'Can the frontend and the backend disagree about a field without anything failing?',
@@ -42,7 +42,7 @@ export const CAPABILITY_QUESTIONS: Readonly<Record<PipelineCapability, string>> 
 };
 
 export const CAPABILITY_ARTIFACTS: Readonly<Record<PipelineCapability, string>> = {
-  planning: 'the vendored review protocol, plus a recorded review per risky change',
+  planning: 'the vendored review protocol, plus a record per risky change carrying its diagram and its closing pass',
   policy: 'a config of project rules and the fixtures that prove each one fires',
   tooling: 'adapter entries for the language tools, and a clean run of each',
   contract: 'a schema or generated client the backend owns and the frontend compiles against',
