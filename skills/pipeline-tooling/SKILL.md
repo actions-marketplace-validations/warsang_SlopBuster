@@ -56,6 +56,25 @@ against yesterday's file and reports a green that describes nothing.
 }
 ```
 
+## Install it, or it is a marker
+
+`slopbuster init` declares the presets and installs none of them, so a fresh project starts with tools
+that report `marker`. Close that before wiring anything:
+
+```bash
+slopbuster setup                                   # the plan, grouped by ecosystem; installs nothing
+slopbuster setup --ecosystems node,python --yes    # install, then prove it with doctor
+```
+
+Ask the user which ecosystems apply — `node`, `python`, `go`, `rust`, `shell` — and pass only those. Setup
+installs adapters the config declares and nothing else, never runs `sudo`, never prompts, and finishes by
+re-reading each adapter, so "installed" is `doctor` evidence rather than a claim. A tool whose installer
+the machine does not have is reported as blocked, with the name of the installer to add.
+
+An adapter that detects on a project file is installed only where that file exists: setup prints `n/a` for
+a linter the repository has no config for, because installing it would add a dependency nothing runs. Write
+the config first, then install.
+
 ## Prove each tool ran
 
 ```bash
@@ -86,6 +105,7 @@ the state a deleted config file produces.
 ## Done means
 
 - Every adapter the project relies on reports `ready` on a clean machine, not `marker`.
+- `slopbuster setup` has run for the ecosystems the user picked, and `doctor` agrees afterwards.
 - Every blocking adapter has a floor.
 - `slopbuster check` exits non-zero when the linter finds a new issue.
 

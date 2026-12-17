@@ -12,8 +12,7 @@ import { allRules, rulesById } from '../core/registry.ts';
 import { renderJson, renderMarkdown, renderSarif } from '../report/formats.ts';
 import { renderText } from '../report/text.ts';
 import { painter } from '../report/style.ts';
-import { detectAdapter } from '../gates/adapter.ts';
-import { commandExists } from '../core/exec.ts';
+import { adapterReadiness } from '../gates/adapter.ts';
 import { readUpstreamManifest, verifyUpstreams } from '../core/upstreams.ts';
 import { runExec } from '../core/exec.ts';
 import { evaluatePullRequest } from '../core/mergegate.ts';
@@ -48,7 +47,7 @@ export function userWithDefaults(user: UserConfig): UserConfig {
   return user.adapters === undefined ? { ...user, adapters: presetAdapters() } : user;
 }
 
-function resolvedFor(options: CliOptions, context: LoadedContext): ResolvedConfig {
+export function resolvedFor(options: CliOptions, context: LoadedContext): ResolvedConfig {
   return resolveConfig(userWithDefaults(context.user), context.root, { minScore: options.minScore });
 }
 
@@ -168,7 +167,9 @@ export function runInit(options: CliOptions): number {
   for (const entry of created) process.stdout.write(`  ${paint.green('created')} ${entry}\n`);
   for (const entry of kept) process.stdout.write(`  ${paint.dim('kept   ')} ${entry}\n`);
   process.stdout.write(
-    `\nnext: ${paint.bold('slopbuster baseline')} to record the current state, then ${paint.bold('slopbuster check')}\n`,
+    `\nnext: ${paint.bold('slopbuster setup')} to install the toolchain this config declares (pick the ecosystems),
+` +
+      `then ${paint.bold('slopbuster baseline')} to record the current state, then ${paint.bold('slopbuster check')}\n`,
   );
   return EXIT.ok;
 }
@@ -246,38 +247,30 @@ export async function runDoctor(options: CliOptions): Promise<number> {
   });
   process.stdout.write(`${paint.bold('adapters')}\n`);
   const width = Math.max(10, ...config.adapters.map((adapter) => adapter.id.length));
-  const readiness = new Map<string, 'ready' | 'marker' | 'skipped'>();
+  const readiness = adapterReadiness(context.root, probe.files, config);
   for (const adapter of config.adapters) {
-    const detection = detectAdapter(context.root, probe.files, adapter);
-    const hasCommand =
-      adapter.source === 'artifact' ||
-      adapter.artifact !== undefined ||
-      adapter.command === undefined ||
-      commandExists(context.root, adapter.command);
-    const mark = !detection.detected
-      ? paint.yellow('skipped')
-      : hasCommand
-        ? paint.green('ready  ')
-        : paint.yellow('marker ');
-    const reason =
-      detection.detected && !hasCommand
-        ? `${detection.reason}, but ${String(adapter.command)} is not installed: this gate would skip`
-        : detection.reason;
-    readiness.set(adapter.id, !detection.detected ? 'skipped' : hasCommand ? 'ready' : 'marker');
-    process.stdout.write(`  ${mark} ${adapter.id.padEnd(width)}  ${reason}\n`);
+    const entry = readiness.get(adapter.id);
+    const state = entry?.state ?? 'skipped';
+    const mark =
+      state === 'skipped'
+        ? paint.yellow('skipped')
+        : state === 'ready'
+          ? paint.green('ready  ')
+          : paint.yellow('marker ');
+    process.stdout.write(`  ${mark} ${adapter.id.padEnd(width)}  ${entry?.reason ?? ''}\n`);
   }
   const enabledRules = allRules().filter((rule) => (config.rules[rule.id]?.enabled ?? true) !== false);
   process.stdout.write(`\n${paint.bold('rules')}  ${enabledRules.length} enabled of ${allRules().length}\n`);
   process.stdout.write(`${paint.bold('files')}  ${probe.files.filter((file) => file.inScope).length} in scope\n`);
   const required = options.requireReady;
   if (required === null || required.length === 0) return EXIT.ok;
-  const notReady = required.filter((id) => readiness.get(id) !== 'ready');
+  const notReady = required.filter((id) => readiness.get(id)?.state !== 'ready');
   if (notReady.length === 0) {
     process.stdout.write(`\nrequired adapters ready: ${required.join(', ')}\n`);
     return EXIT.ok;
   }
   for (const id of notReady) {
-    const state = readiness.get(id);
+    const state = readiness.get(id)?.state;
     process.stderr.write(
       `error: ${id} is ${state === undefined ? 'not configured' : state}, and --require needs it ready\n`,
     );
@@ -383,9 +376,9 @@ ${proven} proven · ${report.violations.length} problem(s) among the required on
 }
 
 export function runMergeGate(options: CliOptions): number {
-  const context = loadContext(options);
-  const config = resolvedFor(options, context);
   const number = options.targets[0];
+  const context = loadContext({ ...options, targets: [] });
+  const config = resolvedFor(options, context);
   const query = [
     'pr',
     'view',

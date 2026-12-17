@@ -24,6 +24,11 @@ slopbuster check         # current state; get the real number first
 If `slopbuster` is not on `PATH`, use `npx slopbuster` or `node bin/slopbuster.ts` when this repository
 is SlopBuster itself. If none of those work, say so and stop; do not guess at the score.
 
+A gate `doctor` reports as `marker` is a config file with no binary behind it: the tool is not installed,
+so that check is silent and the score describes less than it claims. Ask the user which ecosystems the
+project should set up, then run `slopbuster setup --ecosystems <ids> --yes`. It installs only the adapters
+the config declares, and it proves the result with `doctor` instead of asserting it.
+
 ## If an MCP client is connected
 
 The same engine is reachable as tools, which is cheaper than a shell call and gives the same numbers:

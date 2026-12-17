@@ -135,6 +135,39 @@ clippy, ShellCheck, Semgrep, gitleaks, actionlint.
 `slopbuster init` writes the same list plus the desloppify pair, because a full-repository health
 scanner is worth having in CI and not worth having in a pre-commit hook.
 
+### Installing the toolchain
+
+A preset is a declaration plus a detection, not an install. `slopbuster init` writes the list, and `doctor`
+reports `marker` for every entry whose binary is missing: the config file exists, the tool does not, so the
+gate skips and the report says nothing. `slopbuster setup` closes that gap.
+
+```bash
+slopbuster setup                                   # the plan, grouped by ecosystem; exits 0, runs nothing
+slopbuster setup --ecosystems node,python          # the same, filtered; still runs nothing
+slopbuster setup --ecosystems node,python --yes    # run the argv above, then prove it
+```
+
+Three rules decide what it does: it acts only on adapters the config declares and the machine lacks; it
+executes only the ecosystems you name, which is how an agent asks you rather than guessing; and `--yes`
+names no ecosystem, because an install that guesses is not an install you agreed to.
+
+One more distinction follows from the `file:` versus `bin:` markers. An adapter that detects on a project
+file is installed only where that file exists, because a linter with no config in the repository is a
+dependency nothing runs; setup reports those as `n/a`. A scanner that detects on its own binary is
+installable by definition, since the binary is the thing detection was looking for.
+
+| Ecosystem | How it installs | What it never does |
+| --- | --- | --- |
+| `node` | `npm install --save-dev` | install a package the project does not gate on |
+| `python` | `pipx install`, falling back to `python3 -m pip --user` | run as root, or into the system Python |
+| `go` | `go install <module>@latest` | pin a version it cannot verify |
+| `rust` | `rustup component add` | assume `cargo` means `clippy`; it probes first |
+| `shell` | prints the brew or apt command | execute a package manager it did not detect |
+
+The proof is the last step: after running, setup reads each adapter again and reports `ready`, `installed`
+for a tool that is on `PATH` while its adapter still needs a config file, or `missing`. A tool whose installer is absent is `blocked` with that installer's name, and the run exits
+3 rather than reporting a green it did not earn.
+
 ### Detect on the project file, not the binary
 
 Prefer a `file:` marker for anything that reads a project. A machine with `go` installed is not a Go

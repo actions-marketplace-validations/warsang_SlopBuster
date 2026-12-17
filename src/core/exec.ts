@@ -14,6 +14,10 @@ function executableExtensions(): readonly string[] {
   return base.split(';').filter((item) => item !== '');
 }
 
+export function resetBinCache(): void {
+  binCache.clear();
+}
+
 export function resolveBin(root: string, command: string): string | null {
   if (isAbsolute(command)) return existsSync(command) ? command : null;
   if (command.includes('/') || command.includes('\\')) {

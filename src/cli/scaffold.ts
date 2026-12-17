@@ -84,6 +84,9 @@ Rules that bind you:
 3. **Do not delete or rename a test to make the gate green.** SB303 and SB305 exist because that works.
 4. **No placeholder comments.** \`// ... existing code ...\` and \`// your code here\` fail (SB101).
 5. **Report what you did not verify.** If the gate could not run a tool, say so in your summary.
+6. **A tool reported as \`marker\` is installed or absent; it is not passing.** Ask which ecosystems this
+   project should set up, then run \`slopbuster setup --ecosystems <ids> --yes\`. It installs only the
+   adapters the config declares and proves the result with \`doctor\`.
 `;
 
 export const BRIEF_TEMPLATE_HEADER = `# SlopBuster fix brief

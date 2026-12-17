@@ -216,6 +216,7 @@ slopbuster check --gates eslint      # one gate
 slopbuster check --rules SB301,SB302 # one family
 slopbuster check --no-adapters       # built-in rules only, fast
 slopbuster doctor                    # what is installed, what is not
+slopbuster setup                     # what the config declares and the machine lacks, per ecosystem
 ```
 
 `--no-adapters` is the right default for a pre-commit hook and for an agent's inner loop: it takes a

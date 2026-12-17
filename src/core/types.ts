@@ -1,3 +1,5 @@
+import type { Ecosystem } from './toolchain.ts';
+
 export type Language = 'ts' | 'js' | 'py' | 'go' | 'rs' | 'sh' | 'md' | 'json' | 'other';
 
 export type Dialect = 'c-like' | 'python' | 'hash' | 'prose' | 'none';
@@ -434,4 +436,6 @@ export interface CliOptions {
   readonly help: boolean;
   readonly version: boolean;
   readonly baselineMode: 'update' | 'prune' | 'init';
+  readonly ecosystems: readonly Ecosystem[] | null;
+  readonly yes: boolean;
 }

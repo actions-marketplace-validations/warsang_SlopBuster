@@ -1,42 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import process from 'node:process';
+import { delimiter, join } from 'node:path';
 import { parseArgs } from '../src/cli/parse.ts';
-import { main } from '../src/cli/main.ts';
-import { createRepo, removeRepo } from './helpers.ts';
+import { resetBinCache } from '../src/core/exec.ts';
+import { createRepo, removeRepo, runCli as run } from './helpers.ts';
 import { loadUserConfig, resolveConfig } from '../src/core/config.ts';
-
-interface Captured {
-  readonly code: number;
-  readonly stdout: string;
-  readonly stderr: string;
-}
-
-async function run(argv: readonly string[]): Promise<Captured> {
-  const stdoutChunks: string[] = [];
-  const stderrChunks: string[] = [];
-  const originalOut = process.stdout.write.bind(process.stdout);
-  const originalErr = process.stderr.write.bind(process.stderr);
-  const captureOut = (chunk: string | Uint8Array): boolean => {
-    stdoutChunks.push(typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8'));
-    return true;
-  };
-  const captureErr = (chunk: string | Uint8Array): boolean => {
-    stderrChunks.push(typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString('utf8'));
-    return true;
-  };
-  process.stdout.write = captureOut as typeof process.stdout.write;
-  process.stderr.write = captureErr as typeof process.stderr.write;
-  try {
-    const code = await main(argv);
-    return { code, stdout: stdoutChunks.join(''), stderr: stderrChunks.join('') };
-  } finally {
-    process.stdout.write = originalOut;
-    process.stderr.write = originalErr;
-  }
-}
 
 test('the default command is check with text output', () => {
   const { options } = parseArgs([]);
@@ -249,5 +219,37 @@ test('doctor reports the adapter state and the file count', async () => {
     assert.match(result.stdout, /files {2}\d+ in scope/);
   } finally {
     removeRepo(root);
+  }
+});
+
+test('merge-gate reads its positional as a pull request, never as a path', async () => {
+  const root = createRepo({
+    'slopbuster.config.json': JSON.stringify({ requiredChecks: ['test'], adapters: [] }),
+    'notes.txt': 'x\n',
+  });
+  const bin = createRepo({});
+  writeFileSync(
+    join(bin, 'gh'),
+    `#!/bin/sh
+echo '{"number":2,"title":"a change","state":"OPEN","url":"https://example.test/2","mergeable":"MERGEABLE","statusCheckRollup":[{"name":"test","status":"COMPLETED","conclusion":"SUCCESS"}]}'
+`,
+    { mode: 0o755 },
+  );
+  const originalPath = process.env.PATH;
+  const originalCwd = process.cwd();
+  process.env.PATH = `${bin}${delimiter}${originalPath ?? ''}`;
+  resetBinCache();
+  try {
+    process.chdir(root);
+    const { code, stdout } = await run(['merge-gate', '2']);
+    assert.equal(code, 0, stdout);
+    assert.match(stdout, /every required check is green/);
+    assert.match(stdout, /PR #2/);
+  } finally {
+    process.chdir(originalCwd);
+    process.env.PATH = originalPath;
+    resetBinCache();
+    removeRepo(root);
+    removeRepo(bin);
   }
 });

@@ -166,7 +166,8 @@ check worthless if you get it wrong. A repository follows one track per capabili
 
 ```mermaid
 flowchart TD
-  I[slopbuster init] --> B[slopbuster baseline]
+  I[slopbuster init] --> S[slopbuster setup]
+  S --> B[slopbuster baseline]
   B --> C[slopbuster check]
   C --> P[slopbuster pipeline]
   P --> R{Which capabilities<br/>apply here?}
@@ -179,17 +180,36 @@ flowchart TD
 
 ```bash
 node bin/slopbuster.ts init        # config, CI workflow, agent snippet
+node bin/slopbuster.ts setup       # the declared toolchain, per ecosystem, and what is missing
 node bin/slopbuster.ts baseline    # record where the score starts
 node bin/slopbuster.ts check       # run the rules and the adapters
 node bin/slopbuster.ts pipeline    # the twelve capabilities, and their state
 ```
 
-Installed from npm (`npm i -D slopbuster`), the same four are `npx slopbuster init`, `npx slopbuster baseline`,
-`npx slopbuster check` and `npx slopbuster pipeline`.
+Installed from npm (`npm i -D slopbuster`), the same are `npx slopbuster init`, `npx slopbuster setup`,
+`npx slopbuster baseline`, `npx slopbuster check` and `npx slopbuster pipeline`.
 
 `init` writes `slopbuster.config.json`, `.github/workflows/slopbuster.yml`, `.slopbuster/AGENTS.snippet.md`,
 and an `AGENTS.md` when the repository does not have one. `baseline` writes `slopbuster.baseline.json`,
 which holds the score and the findings you have decided to live with.
+
+`init` declares the presets; it does not install them, which is how a fresh project ends up with a dozen
+tools that report `marker` and a green gate over the ones that silently skipped. `setup` closes that gap:
+
+```bash
+slopbuster setup                                   # the plan per ecosystem; installs nothing
+slopbuster setup --ecosystems node,python --yes    # run the installers, then prove it with doctor
+```
+
+It groups the adapters your config declares and the machine is missing, prints the exact argv for each,
+and runs them only when you name the ecosystems and pass `--yes`. An adapter that detects on a project file
+is installed only where that file exists: ESLint into a repository with no `eslint.config.mjs` would be a
+dependency nothing runs, so setup says `n/a` instead. A scanner that detects on its own binary, such as
+Semgrep or gitleaks, has no such config to wait for and is installed when you ask for it. `node` installs through npm, `python`
+through `pipx` with a `python3 -m pip` fallback, `go` and `rust` through their own installers, and `shell`
+prints the brew or apt command rather than running it. No `sudo`, nothing interactive, and no adapter the
+config does not declare: a preset nobody asked for is nobody's problem. It finishes by re-reading each
+adapter, so "installed" is `doctor` evidence rather than a claim.
 
 The last lines of a clean run:
 

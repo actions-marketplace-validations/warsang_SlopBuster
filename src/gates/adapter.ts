@@ -4,7 +4,15 @@ import { commandExists } from '../core/exec.ts';
 import { Matcher } from '../core/glob.ts';
 import { CONFIG_FILENAME } from '../core/literals.ts';
 import { parseOutput } from '../core/parsers.ts';
-import type { AdapterSpec, Gate, GateConfig, GateOutcome, RunContext, SourceFile } from '../core/types.ts';
+import type {
+  AdapterSpec,
+  Gate,
+  GateConfig,
+  GateOutcome,
+  ResolvedConfig,
+  RunContext,
+  SourceFile,
+} from '../core/types.ts';
 
 export interface DetectionResult {
   readonly detected: boolean;
@@ -175,4 +183,34 @@ export function createAdapterGate(config: {
       return isArtifactAdapter(adapter) ? runArtifactGate(args) : runCommandGate(args);
     },
   };
+}
+
+export interface AdapterReadiness {
+  readonly state: 'ready' | 'marker' | 'skipped';
+  readonly reason: string;
+}
+
+export function adapterReadiness(
+  root: string,
+  files: readonly SourceFile[],
+  config: ResolvedConfig,
+): Map<string, AdapterReadiness> {
+  const readiness = new Map<string, AdapterReadiness>();
+  for (const adapter of config.adapters) {
+    const detection = detectAdapter(root, files, adapter);
+    const hasCommand =
+      adapter.source === 'artifact' ||
+      adapter.artifact !== undefined ||
+      adapter.command === undefined ||
+      commandExists(root, adapter.command);
+    const reason =
+      detection.detected && !hasCommand
+        ? `${detection.reason}, but ${String(adapter.command)} is not installed: this gate would skip`
+        : detection.reason;
+    readiness.set(adapter.id, {
+      state: !detection.detected ? 'skipped' : hasCommand ? 'ready' : 'marker',
+      reason,
+    });
+  }
+  return readiness;
 }
