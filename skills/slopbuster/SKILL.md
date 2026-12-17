@@ -111,14 +111,16 @@ the end of it.
 
 ```mermaid
 flowchart LR
-  A[slopbuster pipeline] --> B[slopbuster check] --> C[egm-review on what was built]
-  C --> D[Specular reproduces each claim] --> E[fix]
-  E --> C
-  C -->|no Blocker| F[the built diagram, then the pull request]
+  A[slopbuster sweep] --> B[slopbuster pipeline] --> C[slopbuster check]
+  C --> D[egm-review on what was built] --> E[Specular reproduces each claim] --> F[fix]
+  F --> D
+  D -->|no Blocker| G[the built diagram, then the pull request]
 ```
 
 Step 2 is where the loop returns to after every fix, until a pass reports no Blocker.
 
+0. `slopbuster sweep` for what the change shares with the rest of the tree, and for the risk lanes it grew.
+   A row it reports is answered in the change or named as untouched; nothing else is an answer.
 1. `slopbuster pipeline` for the capabilities, `slopbuster check` for the score.
 2. `egm-review` on the change as built, not the design it came from.
 3. Specular reproduces each surviving claim at the code level, into `spec/findings.json` where the

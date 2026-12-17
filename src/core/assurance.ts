@@ -31,9 +31,10 @@ const MIN_REASON_WORDS = 8;
 
 const CONFIG_FILE = CONFIG_FILENAME;
 
-const DRIFT_NOTE =
+export const WAIVER_DRIFT_NOTE =
   'a waived lane is not re-examined on each run: only evidence is checked for existence. Re-read your ' +
-  'waivers when the code under them changes, because nothing here can tell that the risk arrived.';
+  'waivers when the code under them changes, because nothing here can tell that the risk arrived. ' +
+  '`slopbuster sweep` shows which waived lanes the tree still carries signals for.';
 
 function wordCount(sentence: string): number {
   return sentence.trim().split(/\s+/).filter(Boolean).length;
@@ -121,6 +122,7 @@ export interface AssuranceReport {
   readonly debt: readonly AssuranceLane[];
   readonly satisfied: readonly AssuranceLane[];
   readonly missing: readonly AssuranceLane[];
+  readonly drift: string;
 }
 
 export function evaluateAssurance(
@@ -151,7 +153,6 @@ export function evaluateAssurance(
     }
     if (entry.kind === 'waived') {
       waived.push(lane);
-      void DRIFT_NOTE;
       continue;
     }
     if (entry.kind === 'debt') {
@@ -179,5 +180,5 @@ export function evaluateAssurance(
       });
     }
   }
-  return { violations, waived, debt, satisfied, missing };
+  return { violations, waived, debt, satisfied, missing, drift: WAIVER_DRIFT_NOTE };
 }

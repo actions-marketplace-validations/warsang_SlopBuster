@@ -7,6 +7,7 @@ score does not merge.
 npm ci
 node --test "test/**/*.test.ts"     # 146 tests, about ten seconds
 node bin/slopbuster.ts check        # the full gate, adapters included
+node bin/slopbuster.ts sweep        # shared values and lane signals, as questions
 node bin/slopbuster.ts doctor       # what is installed here and what is not
 ```
 

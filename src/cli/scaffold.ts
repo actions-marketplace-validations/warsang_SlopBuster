@@ -87,6 +87,12 @@ Rules that bind you:
 6. **A tool reported as \`marker\` is installed or absent; it is not passing.** Ask which ecosystems this
    project should set up, then run \`slopbuster setup --ecosystems <ids> --yes\`. It installs only the
    adapters the config declares and proves the result with \`doctor\`.
+7. **Run \`slopbuster sweep\` before you claim a change works, and answer it.** It lists the values and names
+   your change shares with the rest of the tree, and the risk signal each deep lane can see, including the
+   lanes you waived. Each row wants an owner, an invariant, or one sentence saying why it is not a concept.
+8. **A finding is a class, not an instance.** Name the shape, hunt the other places it is written, fix them
+   together, and land a check that fails on the next one. A check that caught one instance and cannot catch
+   its sibling is a search box, not a gate.
 `;
 
 export const BRIEF_TEMPLATE_HEADER = `# SlopBuster fix brief

@@ -48,6 +48,7 @@
     "brief": "node bin/slopbuster.ts brief",
     "doctor": "node bin/slopbuster.ts doctor",
     "pipeline": "node bin/slopbuster.ts pipeline",
+    "sweep": "node bin/slopbuster.ts sweep",
     "rules": "node bin/slopbuster.ts rules",
     "upstream": "node bin/slopbuster.ts upstream",
     "merge-gate": "node bin/slopbuster.ts merge-gate",

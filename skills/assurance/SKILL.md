@@ -2,8 +2,8 @@
 name: assurance
 description: >-
   Route the deep-risk lanes. Use when `slopbuster assurance` reports a missing or waived lane, when the
-  user asks about mutation, fuzz, model, dst, chaos or inventory coverage, or when someone asks whether
-  the gate proves the system is right rather than tidy.
+  user asks about mutation, fuzz, model, dst, chaos or inventory coverage, when new code grows the surface
+  a lane covers, or when someone asks whether the gate proves the system is right rather than tidy.
 license: MIT
 ---
 
@@ -23,7 +23,7 @@ Never fill a lane yourself. Your job is to route it, and to make sure the decisi
 ## Route, one lane at a time
 
 | Lane | Skill | The question it asks |
-|---|---|---|
+| --- | --- | --- |
 | `mutation` | `assurance-mutation` | Would a wrong line make a test fail? |
 | `fuzz` | `assurance-fuzz` | What happens to the parser on hostile input? |
 | `model` | `assurance-model` | Does the durable lifecycle hold under interleaving? |
@@ -40,6 +40,53 @@ Each lane is one decision with three possible answers, and the config keeps them
 Debt exists because a waiver is the wrong container for unfinished work: writing "adopting Stryker would
 satisfy this" as a waiver claims the risk does not apply, which is false. Two are mostly mechanical and
 four are not, but all six need a decision, so all six have a skill.
+
+## Coverage review: at set-up, and on every change
+
+A lane answered in March is a claim about the March tree. The ledger checks that evidence still exists;
+it cannot tell that the risk arrived, so re-reading the lanes when the code changes is your work, not the
+tool's.
+
+```bash
+slopbuster sweep
+```
+
+The lanes section pairs each lane's state with the signals the tree actually contains, and says so when a
+waived lane still has them:
+
+```text
+lanes  the signal each risk lane can see in the tree
+  mutation   debt       45 file(s)  src/cli/commands.ts:44, src/cli/main.ts:41
+  fuzz       evidence   23 file(s)  src/cli/commands.ts:421, src/cli/parse.ts:1
+  model      waived      1 file(s)  src/cli/commands.ts:90
+     1 file(s) still carry this signal, so re-read the waiver against them: if the risk applies, the
+     waiver owes evidence or debt instead.
+```
+
+What the sweep counts, and therefore what a row means:
+
+| Lane | The signal | A change that grows it |
+| --- | --- | --- |
+| `dst` | clock reads, timers, entropy (`Date.now`, `setTimeout`, `Math.random`), `hrtime` | new scheduling, retry or expiry logic: the waiver may no longer be true |
+| `fuzz` | parse boundaries (`JSON.parse`, `new RegExp`, `split`), files named for a parser or codec | a new input format, or a new field the parser trusts |
+| `mutation` | branches and boolean operators, and the modules they sit in | a new module with logic, and no floor that covers it |
+| `model` | durable writes, renames, transactions, locks, retries, queues | a new durable step, or a second writer: the lifecycle widened |
+| `chaos` | subprocesses, servers, fetches, environment reads | a new dependency the code assumes is present |
+| `inventory` | registries, `as const` maps, enums | a new entry in a list the product claims to support |
+
+The rule is the same in both directions:
+
+- **A waived lane with signals.** One decision, now: does the risk apply? If yes, the waiver owes
+  evidence or debt this change. If no, sharpen the waiver so it names the signal it is dismissing — "there
+  is no scheduler" survives a `setTimeout`; "we do not use time" does not.
+- **A satisfied lane the change grew.** Check the coverage reaches the new surface: the fuzz target parses
+  the new field, the mutation floor includes the new module, the DST scenario drives the new edge. Growth
+  with no coverage is how a lane quietly becomes decoration.
+- **A missing lane.** Answer it. Silence is the one answer the ledger refuses.
+
+At set-up, this is the same pass, run once over the whole tree before you write any config. On a change,
+it is the pass that keeps the set-up from rotting. Neither run is a gate: the sweep cannot decide whether
+the risk applies, and it is not supposed to.
 
 That decision, as a route rather than a paragraph:
 
@@ -79,3 +126,10 @@ context is available, say so instead of calling it a review.
    ago that may no longer be true.
 4. **Deep work never blocks a merge.** It runs on a schedule. A check too slow to run is a check that
    gets deleted.
+
+## When a lane finds a bug
+
+A lane that finds one bug has found a class of them. Before fixing the instance, name the class and follow
+[`pipeline-bugclass`](../pipeline-bugclass/SKILL.md): hunt the other instances, fix them together, and put
+the gate in whichever lane or rule can fail on the next one. A fuzzer that found a panic and a suite that
+still cannot catch that panic has been used as a search box, not as coverage.

@@ -27,6 +27,7 @@ const PAGES_WITH_A_FLOW: readonly string[] = [
   'docs/scoring.md',
   'docs/rules.md',
   'docs/assurance.md',
+  'docs/sweep.md',
   'docs/integration.md',
   'docs/languages.md',
   'docs/principles.md',

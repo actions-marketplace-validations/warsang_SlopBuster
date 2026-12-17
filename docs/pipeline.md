@@ -86,6 +86,7 @@ removed proves nothing and is worse than no check, because it will be trusted.
 | `slopbuster check` | a required capability is declared, and its evidence exists |
 | `slopbuster check --tier deep` | the same, and every required check command passes |
 | `slopbuster pipeline` | the same, with every capability listed including the ones nobody claimed |
+| `slopbuster sweep` | what the corpus shares and what each lane can see, so the ontology and the waivers are read against the tree rather than from memory |
 | `slopbuster doctor --require a,b` | the named adapters are `ready`, not `marker` and not `skipped` |
 
 The split is deliberate. A check command can be a mutation run or a model check, which takes minutes, so
@@ -119,7 +120,8 @@ flowchart TD
   D1 --> V{the user validates it?}
   V -->|changes requested| E1
   V -->|approved| CODE[write the code]
-  CODE --> PIPE[slopbuster pipeline]
+  CODE --> SWP[slopbuster sweep]
+  SWP --> PIPE[slopbuster pipeline]
   PIPE --> E2[EGM review of what was built]
   E2 --> SPEC[Specular reproduces each claim]
   SPEC --> FIX[fix the findings]
@@ -146,6 +148,10 @@ there the go-ahead is the sentence in the conversation.
 
 **After the code exists**, in this order:
 
+0. `slopbuster sweep` reads the change against the rest of the tree. It is the only step that answers "is
+   this word, unit or value already written somewhere else, and does anything own it", and it is the step
+   that keeps a waiver from outliving the risk it dismissed. Its rows are questions: answer them in the
+   change, or say which rows the change did not touch.
 1. `slopbuster pipeline` lists every capability and runs the check for each required one. `slopbuster
    check` scores the code. Put `--tier deep` on the nightly job, not on this pass.
 2. `egm-review` again, this time on the change as built rather than the design it came from. A design that
@@ -181,6 +187,24 @@ command that exits zero; it never reads a planning record. The assertion that bo
 what the project's own `scripts/check-planning.mjs` makes, written from the runbook, and it is the reason
 the runbook tells you to write that script.
 
+## When a check finds a bug: the class gate
+
+Every check in this tool reports an instance. The instance is not the deliverable:
+
+| Step | What it means |
+| --- | --- |
+| name the class | one sentence with a quantifier, not a file and a line |
+| hunt the class | grep, `slopbuster sweep`, the other half of the contract, the generated copy, the fixtures |
+| fix the class | one change if the fix is the same everywhere; a shrink-only allowlist if it is not |
+| land the gate | a project rule with a fixture, an invariant, a scoped floor, or the lane whose risk this is |
+| prove it | put one instance back and watch the new check go red |
+| record it | an inventory row, and one sentence naming the bug the rule prevents |
+
+Two of those deserve repeating. A gate that stays green on the bug it was written for is worse than no
+gate, because the next reader trusts it. And a rule that fires on healthy code gets deleted with the next
+cleanup, so a class rule is retired the first time it is wrong twice. The runbook is
+[pipeline-bugclass](../skills/pipeline-bugclass/SKILL.md).
+
 ## What this layer cannot do
 
 - **It cannot decide the capabilities.** The tool knows twelve names and their questions. Whether a
@@ -193,3 +217,6 @@ the runbook tells you to write that script.
 - **It cannot see the loop.** Whether the review ran, whether the reviewer was independent, and whether a
   diagram was drawn are facts about a conversation, not about a file. What the tool sees is the record the
   loop leaves behind, which is the whole reason the record exists.
+- **It cannot decide what the sweep found.** `slopbuster sweep` counts shared words and risk signals. It
+  does not know that `amount` is cents, and it does not know that a `setTimeout` matters, so every row is a
+  question and the command never fails a run. See [The sweep](sweep.md).

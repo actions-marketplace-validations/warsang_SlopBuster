@@ -25,6 +25,7 @@ Commands
   merge-gate [pr]       fail unless every required CI check is green on the pull request
   assurance             answer every deep-risk lane with evidence or a written waiver
   pipeline              report every pipeline capability and prove the required ones
+  sweep                 ontology candidates and lane signals, as questions, never a gate
   brief                 write .slopbuster/brief.md, the fix brief an agent should read
   help                  this text
   version               print the version

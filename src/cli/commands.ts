@@ -10,6 +10,7 @@ import { partitionFindings } from '../core/partition.ts';
 import { evaluatePipeline, PIPELINE_CAPABILITIES } from '../core/pipeline.ts';
 import { allRules, rulesById } from '../core/registry.ts';
 import { renderJson, renderMarkdown, renderSarif } from '../report/formats.ts';
+import { renderSweep } from '../report/sweep.ts';
 import { renderText } from '../report/text.ts';
 import { painter } from '../report/style.ts';
 import { adapterReadiness } from '../gates/adapter.ts';
@@ -17,6 +18,7 @@ import { readUpstreamManifest, verifyUpstreams } from '../core/upstreams.ts';
 import { runExec } from '../core/exec.ts';
 import { evaluatePullRequest } from '../core/mergegate.ts';
 import { ASSURANCE_LANES, evaluateAssurance } from '../core/assurance.ts';
+import { sweepTree } from '../core/sweep.ts';
 import type { PullRequestView } from '../core/mergegate.ts';
 import type { CliOptions, Finding, ResolvedConfig, RunResult, UserConfig } from '../core/types.ts';
 import {
@@ -278,6 +280,20 @@ export async function runDoctor(options: CliOptions): Promise<number> {
   return EXIT.gateFailed;
 }
 
+export function runSweep(options: CliOptions): number {
+  const context = loadContext(options);
+  const config = resolvedFor(options, context);
+  const report = sweepTree(context.root, config);
+  if (options.format === 'json') {
+    process.stdout.write(
+      `${JSON.stringify({ scanned: report.scanned, candidates: report.candidates, lanes: report.lanes }, null, 2)}\n`,
+    );
+    return EXIT.ok;
+  }
+  process.stdout.write(renderSweep(report, painter(options.color)));
+  return EXIT.ok;
+}
+
 export function runAssurance(options: CliOptions): number {
   const paint = painter(options.color);
   const context = loadContext(options);
@@ -308,6 +324,7 @@ export function runAssurance(options: CliOptions): number {
   process.stdout.write(
     `\n${report.satisfied.length} with evidence, ${report.waived.length} waived, ${report.debt.length} as debt, ${report.missing.length} missing\n`,
   );
+  if (report.waived.length > 0) process.stdout.write(`\n${paint.dim(report.drift)}\n`);
   if (report.violations.length === 0) {
     process.stdout.write('every risk lane is answered\n');
     return EXIT.ok;

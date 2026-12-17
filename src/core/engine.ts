@@ -59,7 +59,7 @@ function isConfigFile(path: string): boolean {
   return /\.(config|conf|rc)\.(ts|js|mjs|cjs|json|ya?ml)$/.test(name) || name.endsWith('.json') || name.endsWith('.toml') || name.endsWith('.yml') || name.endsWith('.yaml');
 }
 
-function buildFiles(root: string, config: ResolvedConfig): { readonly files: SourceFile[]; readonly cache: Map<string, string> } {
+export function gatherFiles(root: string, config: ResolvedConfig): { readonly files: SourceFile[]; readonly cache: Map<string, string> } {
   const walked = walk({ root, ignore: config.ignore });
   const scopeMatcher = new Matcher(config.sources);
   const testMatcher = new Matcher(config.tests);
@@ -353,7 +353,7 @@ function ratchetViolations(input: RatchetInput): readonly RatchetViolation[] {
 export async function runEngine(options: EngineOptions): Promise<EngineResult> {
   const started = performance.now();
   const config = applyRuleFilter(options.config, options.ruleFilter);
-  const built = buildFiles(options.root, config);
+  const built = gatherFiles(options.root, config);
   const ctx = buildContext({ ...options, config }, built.files, built.cache);
   const gates = buildGates({ ...options, config });
 

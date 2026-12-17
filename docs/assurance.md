@@ -33,11 +33,19 @@ assurance  6 lanes
   evidence  inventory   testdata/rule-fixtures.json, test/rule-coverage.test.ts
 
 3 with evidence, 2 waived, 1 as debt, 0 missing
+
+a waived lane is not re-examined on each run: only evidence is checked for existence. Re-read your
+waivers when the code under them changes, because nothing here can tell that the risk arrived.
+`slopbuster sweep` shows which waived lanes the tree still carries signals for.
 ```
 
-This output is copied from a real run of this repository, not written by hand. The first draft of this
-page showed four lanes and claimed "4 waived", which was never true — a reminder that a sample ledger is
-a claim like any other.
+This output is copied from a real run of this repository, abridged on the long reasons, with the `…`
+marking where. The first draft of this page showed four lanes and claimed "4 waived", which was never
+true — a reminder that a sample ledger is a claim like any other.
+
+The footer is the part that matters on a change. A lane answered in March is a claim about the March
+code, and the ledger cannot tell that the risk arrived afterwards, so the command says so out loud rather
+than implying every waiver is re-checked on every run.
 
 ## The six lanes
 
@@ -127,6 +135,15 @@ fails: an undocumented decision is one nobody makes.
 **The orchestrator** never fills a lane itself. It reads `slopbuster assurance`, lists the lanes that
 are `missing` or `waived`, and decides per lane: adopt, or keep the waiver and sharpen the reason. It
 writes the decision into the config, which is the only place it can be inspected later.
+
+**The coverage review** is how that decision survives the change that made it stale. `slopbuster sweep`
+prints each lane next to the signals the tree actually contains — clock reads for `dst`, parse boundaries
+for `fuzz`, decision sites for `mutation`, durable writes for `model`, subprocesses and sockets for
+`chaos`, registries for `inventory` — and marks the waived or debt lane that still has them. Two answers
+follow, and both are one line in the config: re-read the waiver, because the risk may have arrived after
+it was written, or grow the lane, because the change added a surface the old artifact does not reach.
+Neither is a gate; the judgement stays with the agent and the reviewer. The method is
+[The sweep](sweep.md), and the router is [`skills/assurance/SKILL.md`](../skills/assurance/SKILL.md).
 
 **One sub-agent per lane that is being adopted.** Give it the lane question, the paths in scope, and the
 artifact it must produce. It is done when the artifact exists and something fails if the artifact is

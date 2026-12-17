@@ -103,3 +103,30 @@ test('every pipeline capability has a runbook that carries its config example', 
     );
   }
 });
+
+test('the sweep is named by the runbooks that depend on it, so a reader cannot miss the step', () => {
+  for (const directory of ['pipeline', 'pipeline-ontology', 'assurance']) {
+    const skill = readSkill(directory);
+    assert.match(skill.body, /slopbuster sweep/, `${directory} never tells the agent to sweep the tree`);
+  }
+});
+
+test('a bug class has a runbook, because an instance is not the deliverable', () => {
+  const directory = 'pipeline-bugclass';
+  assert.ok(DIRECTORIES.includes(directory), 'a finding is a class, and the method needs a runbook');
+  const skill = readSkill(directory);
+  assert.match(skill.body, /## Done means/, 'pipeline-bugclass never says what finished looks like');
+  assert.match(skill.body, /## Boundary/, 'pipeline-bugclass never says what it does not prove');
+  assert.match(skill.body, /fixture/, 'pipeline-bugclass never says the rule lands with a fixture');
+  assert.match(
+    readSkill('pipeline').body,
+    /pipeline-bugclass/,
+    'the pipeline dispatcher never routes to the class runbook',
+  );
+});
+
+test('the snippet an adopting project installs carries both new rules', () => {
+  const scaffold = readFileSync(new URL('../src/cli/scaffold.ts', import.meta.url), 'utf8');
+  assert.match(scaffold, /slopbuster sweep/, 'the installed AGENTS snippet never mentions the sweep');
+  assert.match(scaffold, /A finding is a class/, 'the installed AGENTS snippet never mentions the class hunt');
+});

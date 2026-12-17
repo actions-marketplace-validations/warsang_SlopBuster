@@ -14,6 +14,12 @@ test('the default command is check with text output', () => {
   assert.equal(options.format, 'text');
 });
 
+test('sweep is a command of its own, not a target of check', () => {
+  const { options } = parseArgs(['sweep']);
+  assert.equal(options.command, 'sweep');
+  assert.deepEqual(options.targets, []);
+});
+
 test('a command followed by a path is parsed separately', () => {
   const { options } = parseArgs(['check', 'packages/core']);
   assert.equal(options.command, 'check');

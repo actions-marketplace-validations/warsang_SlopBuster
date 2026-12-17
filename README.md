@@ -125,6 +125,7 @@ the sentence exists and runs to eight words; a reviewer decides whether it is tr
 | `slopbuster check --tier deep` | the same, and every declared check command passes |
 | `slopbuster pipeline` | all twelve, each with its state, and the check for every required one |
 | `slopbuster doctor --require a,b` | the named tools are `ready`, where `marker` counts as a failure |
+| `slopbuster sweep` | what the whole tree shares: values with no owner, unit-bearing names, and the signal each risk lane can see |
 
 That split is deliberate. A mutation run or a model check takes minutes, so it belongs in the nightly
 job. A check too slow to run is a check that gets deleted.
@@ -141,6 +142,47 @@ pipeline  12 capabilities · 2 required
 
 2 proven · 0 problem(s) among the required ones
 ```
+
+## The corpus, not just the diff
+
+The gate scores the change. `slopbuster sweep` reads the tree the change landed in, because that is where
+the same word already means something else:
+
+```bash
+slopbuster sweep
+```
+
+```text
+sweep  52 code file(s) · 155 ontology candidate(s) · 6 lanes
+
+candidates are questions, not findings: nothing here fails a run
+
+literals  a value written in two files with no invariant owning it
+  'warning'          12 file(s)  src/core/baseline.ts:14, src/core/config.ts:87
+  'zero-tolerance'    7 file(s)  src/core/score.ts:21, src/core/types.ts:23
+
+names  a word that carries a unit or a closed set, used in two files
+  weight            18 file(s)  src/cli/commands.ts:208, src/cli/scaffold.ts:11
+  timeoutMs          9 file(s)  src/cli/commands.ts:406, src/cli/scaffold.ts:23
+
+lanes  the signal each risk lane can see in the tree
+  dst        waived      2 file(s)  src/core/engine.ts:196, src/core/exec.ts:73
+      2 file(s) still carry this signal, so re-read the waiver against them: if the risk applies,
+      the waiver owes evidence or debt instead.
+```
+
+That is this repository answering about itself: its own vocabulary — `'zero-tolerance'`, `weight`,
+`timeoutMs` — never written down in one place, and a `dst` waiver that the tree still carries clock reads
+for. Abridged; the full run is longer.
+
+Two answers follow, and both land in the change rather than in a cleanup:
+
+- **Ontology.** Every row gets an owner, an invariant, or one sentence saying why it is not a concept. The
+  unit nobody wrote down becomes a branded type or a value object.
+- **Lanes.** A waived lane that the tree still signals is re-read: the risk may have arrived after the
+  waiver was written. A lane the change grew gets coverage that reaches the new surface.
+
+The command cannot decide either answer, so it never fails a run. See [The sweep](docs/sweep.md).
 
 ## What each runbook puts in place
 
@@ -183,6 +225,7 @@ node bin/slopbuster.ts init        # config, CI workflow, agent snippet
 node bin/slopbuster.ts setup       # the declared toolchain, per ecosystem, and what is missing
 node bin/slopbuster.ts baseline    # record where the score starts
 node bin/slopbuster.ts check       # run the rules and the adapters
+node bin/slopbuster.ts sweep       # the tree's shared values and the signals each lane sees
 node bin/slopbuster.ts pipeline    # the twelve capabilities, and their state
 ```
 
@@ -207,7 +250,7 @@ flowchart TD
 ```
 
 Installed from npm (`npm i -D slopbuster`), the same are `npx slopbuster init`, `npx slopbuster setup`,
-`npx slopbuster baseline`, `npx slopbuster check` and `npx slopbuster pipeline`.
+`npx slopbuster baseline`, `npx slopbuster check`, `npx slopbuster sweep` and `npx slopbuster pipeline`.
 
 `init` writes `slopbuster.config.json`, `.github/workflows/slopbuster.yml`, `.slopbuster/AGENTS.snippet.md`,
 and an `AGENTS.md` when the repository does not have one. `baseline` writes `slopbuster.baseline.json`,
@@ -357,6 +400,7 @@ cp -r /path/to/SlopBuster/skills/slopbuster .claude/skills/          # what to d
 | `skills/pipeline/` | before touching a project's quality setup: the twelve, their order, the states |
 | `skills/pipeline-*` | one capability at a time, from plan to a check command that passes |
 | `skills/assurance/` | a deep lane is claimed and the evidence needs checking |
+| `skills/pipeline-bugclass/` | any check or incident found one bug, and the rest of the class is still out there |
 | `skills/slopbuster/` | a run is red and the agent has to fix the code rather than the report |
 
 Any agent that reads `SKILL.md` files can use them. Hermes takes the repository itself as a tap:
@@ -500,6 +544,8 @@ Written down from the run above, so you can calibrate before you trust a number.
 - The pipeline layer checks that a capability is declared and that its command exits 0. It cannot judge
   whether the artifact is any good: a bad contract schema still passes if the client is generated from it.
 - A finding points at a shape. Someone still has to read the code and decide.
+- `slopbuster sweep` proposes and never decides. A repeated word can be a protocol constant, and a clock
+  read can have nothing to do with time behaviour, so its rows are questions and its exit code is always 0.
 
 ## Exit codes
 
@@ -516,6 +562,7 @@ Written down from the run above, so you can calibrate before you trust a number.
 | --- | --- |
 | [Pipeline](docs/pipeline.md) | the twelve capabilities, the six states, and the order to adopt them |
 | [Deep assurance](docs/assurance.md) | the six risk lanes and what each needs from an agent |
+| [The sweep](docs/sweep.md) | the corpus-wide candidates, the lane signals, and the two moments each runs |
 | [Principles](docs/principles.md) | the thirteen rules the design follows, and where each came from |
 | [Rules](docs/rules.md) | every rule, its reason, its options, and what is not checked |
 | [Languages](docs/languages.md) | which languages are read, how to declare another, what a blind spot does |

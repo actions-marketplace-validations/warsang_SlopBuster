@@ -20,7 +20,8 @@ migration, a parser boundary, a retry — runs the loop, and the loop has two ph
 
 ```text
 before code   egm-review -> ponytail on the plan -> the plan diagram, validated by the user
-after code    slopbuster pipeline -> slopbuster check -> egm-review -> Specular -> fix -> egm-review again
+after code    slopbuster sweep -> slopbuster pipeline -> slopbuster check -> egm-review
+              -> Specular -> fix -> egm-review again
 ```
 
 Recurse until a full pass reports no Blocker. A Blocker that survives the second iteration means the fix
@@ -51,6 +52,37 @@ node bin/slopbuster.ts merge-gate
 It reads the pull request's check rollup and fails unless every name listed in `requiredChecks` is
 green. Never report a pull request as ready by reasoning about the workflow file: the gate checks what
 the checks actually reported, not what the YAML intends.
+
+## Answer the sweep before you claim the change is finished
+
+```bash
+node bin/slopbuster.ts sweep
+```
+
+It reads the whole tree and prints, with `path:line`, the values this change shares with files it did not
+touch, the unit-bearing names nobody has pinned down, and the signal each risk lane can see. Every row is
+a question, so the command always exits 0: the work is the answer, not the exit code.
+
+- **A value or a name your change introduced, or now shares.** Give it an owner — a concept, a branded
+  type, an invariant — in the same change. A concept added later never gets added.
+- **A waived lane that still has signals.** Re-read the waiver against the code. If the risk arrived, the
+  waiver owes evidence or debt; if it did not, sharpen the sentence so it names the signal it dismisses.
+- **A row the change does not touch.** `not answered in this change` is a real answer when it is written
+  down. Skipping the sweep silently is not, because nothing later can tell the difference.
+
+`docs/sweep.md` is the full description, and `skills/pipeline-ontology/SKILL.md` carries the concept work
+that follows from it.
+
+## A finding is a class, not an instance
+
+Every rule, adapter, lane and review in this repository reports an instance. Before fixing it, name the
+class in one sentence with a quantifier, hunt every other place it is written, fix them together, and land
+a check that fails on the next one. Then prove it: put one instance back and watch the new check go red. A
+gate that stays green on the bug it was written for is worse than no gate.
+
+The gate goes into a mechanism that already exists — a project rule with a fixture, an invariant, a scoped
+floor, or the lane whose risk it is. A new lane is a change to this tool, not a key in one config. The
+runbook is `skills/pipeline-bugclass/SKILL.md`.
 
 ## Answer a deep-risk lane, do not quietly skip it
 

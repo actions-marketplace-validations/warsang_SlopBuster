@@ -59,9 +59,14 @@ flowchart LR
   the user and validated by them. In that order, because ponytail cuts a plan and EGM replaces one. A
   diagram the user rejects goes back to the EGM pass, and silence is not approval: no code until they
   answer.
-- **After code**: `slopbuster pipeline` and `slopbuster check`, then `egm-review` on what was built, then
-  Specular's reproduction, then the fixes. Recurse until a pass reports no Blocker; a Blocker that survives
-  the second iteration is recorded as unresolved instead of looped again.
+- **After code**: `slopbuster sweep` on the whole tree, then `slopbuster pipeline` and `slopbuster check`,
+  then `egm-review` on what was built, then Specular's reproduction, then the fixes. Recurse until a pass
+  reports no Blocker; a Blocker that survives the second iteration is recorded as unresolved instead of
+  looped again.
+- **The sweep comes first because it is the only step that reads the change against the rest of the tree.**
+  It names the values, units and names the change added with no owner, and the risk signals the change grew
+  in a lane that was waived. Both answers belong to the change, not to a later cleanup. See
+  [docs/sweep.md](../../docs/sweep.md).
 - **Both diagrams** are drawn in the conversation and kept in `.planning/<date>-<slug>.md`, as `## Diagram`
   and `## Closing`, so the claim outlives the chat window.
 
@@ -136,3 +141,16 @@ reason the other deep checks live there: a check too slow to run is a check that
 
 Each runbook carries a TypeScript track and a Python track. Pick one per repository, and do not mix tracks
 inside a capability: a project with two contract generators has no contract.
+
+## Beyond the twelve
+
+The twelve are the artifacts a project needs. They are not the whole method, and two runbooks sit beside
+them because they apply to every capability rather than to one:
+
+| Runbook | The question it answers |
+| --- | --- |
+| the delta sweep in [pipeline-ontology](../pipeline-ontology/SKILL.md) | does this change add a word, a value or a unit that nothing owns? |
+| [pipeline-bugclass](../pipeline-bugclass/SKILL.md) | a check or an incident found one bug: where are the rest, and what fails on the next one? |
+
+Neither is a thirteenth capability, because neither is an artifact: one is a step every change runs, and
+the other is what you do the moment any check reports something.

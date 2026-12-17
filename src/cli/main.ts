@@ -10,6 +10,7 @@ import {
   runMergeGate,
   runPipeline,
   runRules,
+  runSweep,
   runUpstream,
 } from './commands.ts';
 import { runSetup } from './setup.ts';
@@ -30,6 +31,7 @@ const COMMANDS: ReadonlySet<string> = new Set([
   'merge-gate',
   'assurance',
   'pipeline',
+  'sweep',
   'setup',
   'help',
   'version',
@@ -45,6 +47,7 @@ async function dispatch(command: string, options: Parameters<typeof runCheck>[0]
   if (command === 'merge-gate') return runMergeGate(options);
   if (command === 'assurance') return runAssurance(options);
   if (command === 'pipeline') return runPipeline(options);
+  if (command === 'sweep') return runSweep(options);
   if (command === 'setup') return runSetup(options);
   if (command === 'baseline') return runCheck(options, true);
   if (command === 'score') return runCheck({ ...options, format: 'json', quiet: true }, false);
