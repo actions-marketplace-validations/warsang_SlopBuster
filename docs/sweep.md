@@ -24,6 +24,13 @@ Those are the two shapes from which "the frontend and the backend disagree about
 literal repeated in two files is a fact with no owner. One unit-bearing name in two files is a fact whose
 unit nobody wrote down.
 
+An import is not a use. `import { amount } from './money'`, `from app.money import amount` and
+`use crate::money::amount;` do not make the importer a second site, because the question is where the word
+is *written*, not where it travels: a name that is defined once and imported everywhere is already unified,
+and reporting it would train you to ignore the list. One shape still slips through, and it is the one the
+line rule cannot see: a parenthesised import list spread over several lines, where the entries sit on lines
+of their own.
+
 ```text
 literals  a value written in two files with no invariant owning it
   'warning'          12 file(s)  src/core/baseline.ts:14, src/core/config.ts:87
@@ -36,10 +43,11 @@ names  a word that carries a unit or a closed set, used in two files
   timeoutMs          9 file(s)  src/cli/commands.ts:406, src/cli/scaffold.ts:23
 ```
 
-This sample is copied from a run of this repository at the commit that added the command, abridged to
-three rows per list. Read what it found here: `'zero-tolerance'`, `weight`, `minScore`, `timeoutMs` — the
-vocabulary of this tool itself, which had never been written down once. That is the ordinary result, not a
-bad one, and it is why the command exists.
+This sample is copied from a real run of this repository, abridged to three rows per list. It is a
+snapshot, not a fixture: the counts and the line numbers move as the tree moves, so they will not match
+your checkout, and re-running the command in your tree is the only way to see yours. Read what it found
+here: `'zero-tolerance'`, `weight`, `minScore`, `timeoutMs` — the vocabulary of this tool itself, which had
+never been written down once. That is the ordinary result, not a bad one, and it is why the command exists.
 
 Each row carries evidence for two of the files it found, in path order, and `--format json` carries every
 one of them.
@@ -81,7 +89,8 @@ lanes  the signal each risk lane can see in the tree
   inventory  evidence   18 file(s)  src/core/assurance.ts:21, src/core/baseline.ts:41
 ```
 
-Also copied from a run of this repository, same commit, with the two mid-list lanes elided.
+Also from the same run, with two mid-list lanes elided. Same caveat: the tree has moved since, and the
+numbers with it.
 
 Signals are not evidence of a bug. `setTimeout` in a file that formats a log line does not mean the
 scheduler needs a simulation. They are a prompt to re-read a claim about the code, and the claim is
@@ -116,6 +125,9 @@ does not touch are `not answered in this change`, which is a fine answer as long
   to a lexer that reads code.
 - **It cannot see a magic number.** Bare numeric literals are not candidates: a unit inferred from `5000`
   is a guess dressed as a finding. Name it, and the sweep will see the name.
+- **It cannot read a file over 4 MB**, the same cap the rules use. Rather than count such a file as
+  scanned, it says which ones it skipped: `not read  1 file(s) over 4 MB`.
+
 - **It cannot tell a shared word from a duplicated message.** More than three words is treated as prose and
   skipped, so a repeated sentence is a duplication finding (`SB4xx`), not an ontology candidate.
 - **It cannot fail.** A sweep that gated a merge would be a sweep people route around, and every row here

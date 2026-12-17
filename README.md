@@ -177,7 +177,7 @@ lanes  the signal each risk lane can see in the tree
 
 That is this repository answering about itself: its own vocabulary — `'zero-tolerance'`, `weight`,
 `timeoutMs` — never written down in one place, and a `dst` waiver that the tree still carries clock reads
-for. Abridged; the full run is longer.
+for. Abridged, and a snapshot: counts and line numbers move with the tree, so run it for your own.
 
 Two answers follow, and both land in the change rather than in a cleanup:
 

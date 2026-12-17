@@ -137,3 +137,46 @@ with the adapter reported under **Not checked**, as it was before.
 
 Both review passes ran in this context, so neither is an independent Goldfish review, and this record says
 so rather than claiming one.
+
+## EGM pass 2, after the merge
+
+Run on the merged tree (`1603fb1`) with the change shipped, which is the only state in which a review sees
+what a reader will. **Still not an independent Goldfish review**: no subagent dispatch exists in this
+session, so the five phases ran in the working context and this says so.
+
+Findings, each with the reproduction that produced it:
+
+| Id | Severity | Finding | Evidence |
+| --- | --- | --- | --- |
+| F1 | Blocker | `sweep --format sarif` prints the text report and exits 0. The flag promises a SARIF document and silently produces something else. | `node bin/slopbuster.ts sweep --format sarif` |
+| F2 | Blocker | unit names are counted from `import { amount } from './money'` lines, so one owner plus two importers reads as "a unit-bearing name used in three files". The candidate says a fact is unowned when it is already unified, and dilutes the rows that are real. | fixture with `money.ts` defining `amount` and two files importing it |
+| F3 | Major | a file over 4 MB is never read, and the header still counts it: `2 code file(s)` while one contributed nothing. The sweep is silent about a blind spot it knows about. | 6.5 MB fixture reporting `2 code file(s)` and 0 candidates |
+| F4 | Major | `docs/sweep.md` and `docs/pipeline.md` do not name the 4 MB cap, so the documented blind spots are an incomplete list. | reading the boundary section |
+| F5 | Major, unresolved | `slopbuster sweep` is not on the MCP server, so an agent in an MCP-only harness is told by the runbooks to run a command it cannot reach. | `src/mcp/tools.ts` has no `slop_sweep`; `skills/pipeline-ontology` tells the agent to run it |
+| F6 | Nit | `--write` is accepted and ignored, like `pipeline` does. Left alone for symmetry; recorded rather than fixed. | `runSweep` has no write branch |
+
+Checks that passed, so they are not findings: `ignore` is honoured, CRLF files report the right line
+numbers, an empty tree reports 0 files and exits 0, a name inside a string or a comment is not counted, and
+the lane tables in the two runbooks match the probes in `src/core/sweep.ts`.
+
+F5 is the scope decision this change already made: the MCP tool was cut, deliberately, when the shape was
+agreed. It is recorded here as unresolved rather than quietly fixed, with its trigger: the first agent
+harness that drives SlopBuster only over MCP, or the first user who asks for the sweep behind the server.
+
+### What the second pass changed
+
+| Id | Fix |
+| --- | --- |
+| F1 | `runSweep` refuses a format it cannot produce, as a usage error naming `text` and `json`: `--format sarif` now exits 2 instead of printing text with a zero exit. |
+| F2 | unit names are no longer counted on import lines, so one owner plus its importers is not a candidate. The filter covers `import ... from '...'`, `require(...)`, `from module import name`, `import module` and `use path::name`, because a rule that only knows JavaScript is a rule that lies in Python. |
+| F7 | found while fixing F2 and not by the original pass: the filter was JavaScript-shaped, so Python and Rust imports still counted as uses. Reproduction: `from app.money import amount` in two files reported `amount` as used in three. |
+| F3 | files over 4 MB are named (`not read  1 file(s) over 4 MB`) in the text report and listed under `unread` in JSON, instead of counting as scanned. `MAX_SCANNED_BYTES` moved to one exported constant so the sweep and the rules cannot drift apart. |
+| F4 | both pages that claimed a boundary now name the 4 MB cap, and the import rule with the shape it cannot see: a parenthesised import list spread over lines. |
+| F5 | left unresolved, deliberately, with its trigger recorded above. It is a scope decision, not an oversight. |
+
+The sample-drift finding from the first pass came back during this pass, which is the honest answer to how
+it was fixed the first time: chasing the counts does not work, because every source edit moves them. Both
+samples are now labelled as snapshots of a real run whose numbers move with the tree, so the claim stays
+true as the tree changes.
+
+Verified after the fixes: 326 tests, eslint, tsc, build, `slopbuster check` 100.0 PASS, upstream clean.

@@ -281,12 +281,27 @@ export async function runDoctor(options: CliOptions): Promise<number> {
 }
 
 export function runSweep(options: CliOptions): number {
+  if (options.format !== 'text' && options.format !== 'json') {
+    throw new UsageError(
+      `sweep has no ${options.format} format`,
+      'the sweep answers as text or json; --format sarif and --format markdown belong to check',
+    );
+  }
   const context = loadContext(options);
   const config = resolvedFor(options, context);
   const report = sweepTree(context.root, config);
   if (options.format === 'json') {
     process.stdout.write(
-      `${JSON.stringify({ scanned: report.scanned, candidates: report.candidates, lanes: report.lanes }, null, 2)}\n`,
+      `${JSON.stringify(
+        {
+          scanned: report.scanned,
+          unread: report.unread,
+          candidates: report.candidates,
+          lanes: report.lanes,
+        },
+        null,
+        2,
+      )}\n`,
     );
     return EXIT.ok;
   }

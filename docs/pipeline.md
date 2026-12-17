@@ -242,4 +242,5 @@ cleanup, so a class rule is retired the first time it is wrong twice. The runboo
   exists.
 - **It cannot decide what the sweep found.** `slopbuster sweep` counts shared words and risk signals. It
   does not know that `amount` is cents, and it does not know that a `setTimeout` matters, so every row is a
-  question and the command never fails a run. See [The sweep](sweep.md).
+  question and the command never fails a run. It also cannot read a file over 4 MB, and it names the files
+  it skipped rather than counting them as read. See [The sweep](sweep.md).

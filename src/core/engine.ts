@@ -59,6 +59,8 @@ function isConfigFile(path: string): boolean {
   return /\.(config|conf|rc)\.(ts|js|mjs|cjs|json|ya?ml)$/.test(name) || name.endsWith('.json') || name.endsWith('.toml') || name.endsWith('.yml') || name.endsWith('.yaml');
 }
 
+export const MAX_SCANNED_BYTES = 4 * 1024 * 1024;
+
 export function gatherFiles(root: string, config: ResolvedConfig): { readonly files: SourceFile[]; readonly cache: Map<string, string> } {
   const walked = walk({ root, ignore: config.ignore });
   const scopeMatcher = new Matcher(config.sources);
@@ -70,7 +72,7 @@ export function gatherFiles(root: string, config: ResolvedConfig): { readonly fi
     const language = languageOf(entry.path);
     const dialect = resolveDialect(entry.path, language, config.dialects);
     let text = '';
-    if (entry.bytes <= 4 * 1024 * 1024) {
+    if (entry.bytes <= MAX_SCANNED_BYTES) {
       try {
         text = readFileSync(entry.abs, 'utf8');
       } catch {

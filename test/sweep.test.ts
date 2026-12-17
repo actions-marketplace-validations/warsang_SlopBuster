@@ -226,3 +226,82 @@ test('an empty list does not leave a hole where a section should be', async () =
     removeRepo(root);
   }
 });
+
+test('a name that is only imported is not a shared fact, because an import is not a use', () => {
+  const report = sweepOfFiles({
+    'src/money.ts': 'export const amount = 1;\n',
+    'src/a.ts': "import { amount } from './money';\n",
+    'src/b.ts': "export { amount } from './money';\n",
+  });
+  assert.deepEqual(values(report, 'unit-name'), []);
+});
+
+test('a name an importer actually uses is shared, and the evidence is the use', () => {
+  const report = sweepOfFiles({
+    'src/money.ts': 'export const amount = 1;\n',
+    'src/a.ts': "import { amount } from './money';\n",
+    'src/b.ts': "import { amount } from './money';\nexport const total = amount;\n",
+  });
+  const candidate = report.candidates.find((entry) => entry.value === 'amount');
+  assert.ok(candidate);
+  assert.deepEqual(
+    candidate.evidence.map((item) => `${item.path}:${item.line}`),
+    ['src/b.ts:2', 'src/money.ts:1'],
+  );
+});
+
+test('a format the sweep cannot produce is refused, not silently answered in text', async () => {
+  const root = createRepo({ 'src/a.ts': 'export const a = 1;\n' });
+  try {
+    const run = await runCli(['sweep', root, '--format', 'sarif']);
+    assert.equal(run.code, 2);
+    assert.match(run.stderr, /sweep has no sarif format/);
+    assert.match(run.stderr, /text or json/);
+  } finally {
+    removeRepo(root);
+  }
+});
+
+test('a file too large to read is named, not quietly counted as scanned', async () => {
+  const big = `export const big = 'shared-huge';\n${'x'.repeat(4 * 1024 * 1024)}`;
+  const root = createRepo({ 'src/small.ts': "export const b = 'shared-huge';\n", 'src/huge.ts': big });
+  try {
+    const run = await runCli(['sweep', root]);
+    assert.equal(run.code, 0);
+    assert.match(run.stdout, /not read {2}1 file\(s\) over 4 MB/);
+    assert.match(run.stdout, /src\/huge\.ts/);
+    const json = JSON.parse((await runCli(['sweep', root, '--format', 'json'])).stdout) as SweepReport;
+    assert.deepEqual(json.unread, ['src/huge.ts']);
+  } finally {
+    removeRepo(root);
+  }
+});
+
+test('a python import is not a use either, and a python use still is', () => {
+  const imported = sweepOfFiles({
+    'app/money.py': 'amount = 1\n',
+    'app/a.py': 'from app.money import amount\n',
+    'app/b.py': 'import app.money\n',
+  });
+  assert.deepEqual(values(imported, 'unit-name'), []);
+
+  const used = sweepOfFiles({
+    'app/money.py': 'amount = 1\n',
+    'app/b.py': 'from app.money import amount\nprint(amount)\n',
+  });
+  const candidate = used.candidates.find((entry) => entry.value === 'amount');
+  assert.ok(candidate);
+  assert.deepEqual(
+    candidate.evidence.map((item) => `${item.path}:${item.line}`),
+    ['app/b.py:2', 'app/money.py:1'],
+  );
+});
+
+test('a rust use statement is not a use, because it names a path', () => {
+  const report = sweepOfFiles({
+    'src/money.rs': 'pub const amount: i64 = 1;\n',
+    'src/a.rs': 'use crate::money::amount;\n',
+    'src/b.rs': 'pub use crate::money::amount;\n',
+  });
+  assert.deepEqual(values(report, 'unit-name'), []);
+});

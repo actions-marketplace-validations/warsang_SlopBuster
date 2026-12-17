@@ -1,6 +1,6 @@
 import { ASSURANCE_LANES, LANE_QUESTIONS } from './assurance.ts';
 import { isCodeDialect } from './dialects.ts';
-import { gatherFiles } from './engine.ts';
+import { gatherFiles, MAX_SCANNED_BYTES } from './engine.ts';
 import { scanSource } from './lex.ts';
 import type { AssuranceLane, ImportedScan, ResolvedConfig, ScanSegment, SourceFile } from './types.ts';
 
@@ -31,6 +31,7 @@ export interface SweepLaneRow {
 
 export interface SweepReport {
   readonly scanned: number;
+  readonly unread: readonly string[];
   readonly candidates: readonly SweepCandidate[];
   readonly lanes: readonly SweepLaneRow[];
 }
@@ -60,7 +61,7 @@ const MODULE_SPECIFIER = /^(\.{1,2}\/|node:|[a-z][\w.-]*\/[\w.-]+$)/i;
 
 const FILE_NAME = /\.(ts|tsx|js|jsx|mjs|cjs|json|md|mdx|ya?ml|toml|css|html|py|rs|go)$/i;
 
-const IMPORT_LINE = /(^\s*import\b|\bfrom\s+['"]|\b(import|require)\s*\(\s*['"])/;
+const IMPORT_LINE = /(^\s*import\b|^\s*(pub\s+)?use\s+[A-Za-z_{]|^\s*from\s+[A-Za-z_.]|\bfrom\s+['"]|\b(import|require)\s*\(\s*['"])/;
 
 const PROTOCOL_WORDS: ReadonlySet<string> = new Set([
   'utf8',
@@ -311,14 +312,16 @@ function unitNames(files: readonly SourceFile[], scans: ReadonlyMap<string, Impo
     if (!eligible(file)) continue;
     const scan = scans.get(file.path);
     if (scan === undefined) continue;
+    const lines = scan.text.split(/\r\n|\r|\n/);
     const starts = lineStartsOf(scan.masked);
     const identifier = /[A-Za-z_$][A-Za-z0-9_$]*/g;
     let match = identifier.exec(scan.masked);
     while (match !== null) {
       const name = match[0];
-      if (hasUnitToken(name)) {
+      const line = lineAt(starts, match.index);
+      if (hasUnitToken(name) && !onImportLine(lines, line)) {
         const hits = groups.get(name) ?? new Map<string, number>();
-        if (!hits.has(file.path)) hits.set(file.path, lineAt(starts, match.index));
+        if (!hits.has(file.path)) hits.set(file.path, line);
         groups.set(name, hits);
       }
       match = identifier.exec(scan.masked);
@@ -402,10 +405,15 @@ export function sweepOf(
     scanned += 1;
     scans.set(file.path, scanSource(texts.get(file.path) ?? '', file.language, file.dialect));
   }
+  const unread = files
+    .filter((file) => eligible(file) && file.bytes > MAX_SCANNED_BYTES)
+    .map((file) => file.path)
+    .sort();
   const owned = ownedPatterns(config);
   const candidates = [...sharedLiterals(files, scans, owned), ...unitNames(files, scans)].sort(byWeight);
   return {
     scanned,
+    unread,
     candidates,
     lanes: ASSURANCE_LANES.map((lane) => laneRow(lane, files, scans, config)),
   };
