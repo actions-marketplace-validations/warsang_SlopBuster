@@ -215,7 +215,7 @@ export type AdapterSource = 'command' | 'artifact';
 
 export type AdapterTier = 'fast' | 'deep';
 
-export type AssuranceLane = 'mutation' | 'fuzz' | 'model' | 'dst' | 'chaos' | 'inventory';
+export type AssuranceLane = 'mutation' | 'fuzz' | 'properties' | 'model' | 'dst' | 'chaos' | 'inventory';
 
 export interface AssuranceLaneSatisfied {
   readonly id: AssuranceLane;
@@ -248,6 +248,7 @@ export type PipelineCapability =
   | 'webui'
   | 'ontology'
   | 'statechart'
+  | 'properties'
   | 'fuzz'
   | 'mutation'
   | 'dst'

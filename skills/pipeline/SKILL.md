@@ -1,15 +1,16 @@
 ---
 name: pipeline
 description: >-
-  Set up the thirteen capabilities a repository needs before AI-written code is safe to merge. Use when a
+  Set up the fourteen capabilities a repository needs before AI-written code is safe to merge. Use when a
   project is adopting SlopBuster, when `slopbuster pipeline` reports missing capabilities, or when
   someone asks what else a serious pipeline has beyond linting.
 license: MIT
 ---
 
 The fast rules score tidiness. They cannot tell you the frontend and backend disagree about a field, that
-the parser panics on a nested brace, or that the tests pass when the logic is deleted. Thirteen capabilities
-cover that ground, and each one is a file that exists plus a command that fails without it.
+the parser panics on a nested brace, that the tests pass when the logic is deleted, or that the law the
+code states holds on one example. Fourteen capabilities cover that ground, and each one is a file that
+exists plus a command that fails without it.
 
 ## The order
 
@@ -24,7 +25,8 @@ flowchart TD
   C --> W[webui]
   W --> O[ontology]
   O --> S[statechart]
-  S --> F[fuzz]
+  S --> PR[properties]
+  PR --> F[fuzz]
   F --> M[mutation]
   M --> D[dst]
   D --> MD[model]
@@ -37,16 +39,17 @@ flowchart TD
 - **contract and webui** next: the field both halves compile against, and then the screens that read it. A
   wrong idea becomes a wrong type in the first and a wrong screen in the second.
 - **ontology** after them, because the walkthrough is where a person notices the word nobody has named.
-- **statechart, fuzz, mutation** are one chain. A state machine gives the fuzzer its input space, and the
-  fuzzer gives the mutation score something to measure.
+- **statechart, properties, fuzz** are one chain. The machine names the states, the properties quantify the
+  laws over them, and the fuzzer then perturbs the boundary those laws are supposed to hold behind.
+  **mutation** follows, because it measures whether any of it would notice a wrong line.
 - **dst, model, chaos** are the expensive three, in that order of cost.
-- **inventory** last, because it records what the other twelve actually cover.
+- **inventory** last, because it records what the other thirteen actually cover.
 
-## The loop around the thirteen
+## The loop around the fourteen
 
 The ramp above says what to build. The loop says when a change is reviewed, and it is two phases that meet
 at the code. The full description is in
-[docs/pipeline.md](../../docs/pipeline.md#the-loop-around-the-thirteen); this is the shape.
+[docs/pipeline.md](../../docs/pipeline.md#the-loop-around-the-fourteen); this is the shape.
 
 ```mermaid
 flowchart LR
@@ -89,9 +92,9 @@ Six states, and only one of them counts:
 | State | Meaning | Fails a required capability |
 | --- | --- | --- |
 | missing | no entry in config | yes |
-| scaffolded | the artifact exists, nothing checks it | yes |
+| scaffolded | the artifact exists and no check has run: none is declared, or this pass did not run it | yes, unless a check is declared |
 | proven | the artifact exists and the `check` command passes | no |
-| broken | it was declared and is gone, or its check failed | yes |
+| broken | it was declared and is gone, or its check failed | yes, required or not |
 | waived | the capability does not apply, with a reason | no |
 | debt | it applies and the work is not done, with a reason | yes |
 
@@ -142,6 +145,7 @@ reason the other deep checks live there: a check too slow to run is a check that
 | webui | `pipeline-webui` | can every flow the interface offers survive a click by something that did not write it? |
 | ontology | `pipeline-ontology` | are the domain concepts written down once? |
 | statechart | `pipeline-statechart` | does a stateful feature have a model? |
+| properties | `assurance-properties` | is the law the code states true on its whole domain? |
 | fuzz | `assurance-fuzz` | does hostile input break the parser? |
 | mutation | `assurance-mutation` | would a wrong line fail a test? |
 | dst | `assurance-dst` | does it survive a hostile clock? |
@@ -152,9 +156,9 @@ reason the other deep checks live there: a check too slow to run is a check that
 Each runbook carries a TypeScript track and a Python track. Pick one per repository, and do not mix tracks
 inside a capability: a project with two contract generators has no contract.
 
-## Beyond the thirteen
+## Beyond the fourteen
 
-The thirteen are the artifacts a project needs. They are not the whole method, and two runbooks sit beside
+The fourteen are the artifacts a project needs. They are not the whole method, and two runbooks sit beside
 them because they apply to every capability rather than to one:
 
 | Runbook | The question it answers |
@@ -162,5 +166,5 @@ them because they apply to every capability rather than to one:
 | the delta sweep in [pipeline-ontology](../pipeline-ontology/SKILL.md) | does this change add a word, a value or a unit that nothing owns? |
 | [pipeline-bugclass](../pipeline-bugclass/SKILL.md) | a check or an incident found one bug: where are the rest, and what fails on the next one? |
 
-Neither is a fourteenth capability, because neither is an artifact: one is a step every change runs, and
+Neither is a fifteenth capability, because neither is an artifact: one is a step every change runs, and
 the other is what you do the moment any check reports something.

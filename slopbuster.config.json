@@ -200,8 +200,16 @@
         "test/hostile-input.test.ts"
       ]
     },
+    "properties": {
+      "evidence": [
+        "test/formal.test.ts"
+      ]
+    },
     "model": {
-      "waived": "The only state that outlives a run is slopbuster.baseline.json, read before scoring and written by one command, with no lease, retry or job status to interleave, so the remaining risk is a partial write that an atomic rename fixes and a model cannot express."
+      "evidence": [
+        "src/core/machine.ts",
+        "test/formal.test.ts"
+      ]
     },
     "dst": {
       "waived": "One run is a single synchronous pass with no network, gates execute in a fixed order and each adapter goes through one blocking spawnSync, so there is no scheduler or interleaving to explore and no seeded runner to build."
@@ -222,7 +230,9 @@
   "invariants": [],
   "pipeline": {
     "required": [
-      "tooling"
+      "tooling",
+      "statechart",
+      "properties"
     ],
     "tooling": {
       "evidence": [
@@ -235,6 +245,28 @@
         "doctor",
         "--require",
         "eslint,tsc"
+      ]
+    },
+    "statechart": {
+      "evidence": [
+        "src/core/machine.ts",
+        "src/core/pipeline.ts",
+        "test/formal.test.ts"
+      ],
+      "check": [
+        "node",
+        "--test",
+        "test/formal.test.ts"
+      ]
+    },
+    "properties": {
+      "evidence": [
+        "test/formal.test.ts"
+      ],
+      "check": [
+        "node",
+        "--test",
+        "test/formal.test.ts"
       ]
     }
   }

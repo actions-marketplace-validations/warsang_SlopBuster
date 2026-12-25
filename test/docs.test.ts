@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PIPELINE_MACHINE } from '../src/core/pipeline.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -179,4 +180,34 @@ test('no diagram is pasted into two files', () => {
     }
   }
   assert.deepEqual(clashes, []);
+});
+
+test('the pipeline page draws the machine the code owns, down to the arrow', () => {
+  const file = 'docs/pipeline.md';
+  const diagram = scan(readFileSync(join(ROOT, file), 'utf8'), file).diagrams.find(
+    (entry) => entry.kind === 'stateDiagram-v2',
+  );
+  assert.ok(diagram, `${file} has no state machine for the six states, so the picture lives nowhere`);
+  const edges = new Set<string>();
+  const states = new Set<string>();
+  for (const line of diagram.body.split('\n')) {
+    const match = /^\s*([A-Za-z_][\w-]*)\s*-->\s*([A-Za-z_][\w-]*)\s*(?::.*)?$/.exec(line);
+    if (match === null) continue;
+    const from = match[1] as string;
+    const to = match[2] as string;
+    states.add(to);
+    if (from !== '[*]') states.add(from);
+    if (from !== '[*]') edges.add(`${from} -> ${to}`);
+  }
+  const declared = PIPELINE_MACHINE.transitions.map((transition) => `${transition.from} -> ${transition.to}`);
+  assert.deepEqual(
+    [...edges].sort(),
+    [...new Set(declared)].sort(),
+    'the drawn machine and the owned machine disagree about an arrow',
+  );
+  assert.deepEqual(
+    [...states].sort(),
+    [...PIPELINE_MACHINE.states].sort(),
+    'the drawn machine and the owned machine disagree about a state',
+  );
 });

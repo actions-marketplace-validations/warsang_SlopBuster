@@ -3,7 +3,7 @@ import { runEngine } from '../core/engine.ts';
 import { readBaseline } from '../core/baseline.ts';
 import { BASELINE_FILENAME, loadUserConfig, resolveConfig, resolveRoot } from '../core/config.ts';
 import { presetAdapters } from '../core/adapters.ts';
-import { ASSURANCE_LANES, evaluateAssurance } from '../core/assurance.ts';
+import { ASSURANCE_LANES, configuredAdapterIds, evaluateAssurance } from '../core/assurance.ts';
 import { evaluatePipeline } from '../core/pipeline.ts';
 import { partitionFindings } from '../core/partition.ts';
 import { allRules, rulesById } from '../core/registry.ts';
@@ -78,13 +78,13 @@ export const TOOL_SPECS: readonly ToolSpec[] = [
   {
     name: 'slop_assurance',
     description:
-      'Report the six deep-risk lanes: which are backed by evidence, which are waived, which are carried as debt, and which are unanswered. An unanswered lane fails the run.',
+      'Report the seven deep-risk lanes: which are backed by evidence, which are waived, which are carried as debt, and which are unanswered. An unanswered lane fails the run.',
     inputSchema: { type: 'object', properties: { path: PATH_PROPERTY }, required: [] },
   },
   {
     name: 'slop_pipeline',
     description:
-      'Report the thirteen pipeline capabilities an agent sets up, such as tooling, contract, webui, fuzz and mutation: which are proven, scaffolded, missing, broken, waived or carried as debt, and the artifact each one needs. Set runChecks to also run the declared check commands, which can take minutes.',
+      'Report the fourteen pipeline capabilities an agent sets up, such as tooling, contract, webui, fuzz and mutation: which are proven, scaffolded, missing, broken, waived or carried as debt, and the artifact each one needs. Set runChecks to also run the declared check commands, which can take minutes.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -247,7 +247,7 @@ function renderExplain(id: string): string {
 }
 
 function renderAssurance(root: string, config: ResolvedConfig): string {
-  const report = evaluateAssurance(root, config.assurance, config.adapters.map((adapter) => adapter.id));
+  const report = evaluateAssurance(root, config.assurance, configuredAdapterIds(config.adapters));
   const lines: string[] = [];
   for (const lane of ASSURANCE_LANES) {
     const entry = config.assurance[lane];
@@ -256,14 +256,15 @@ function renderAssurance(root: string, config: ResolvedConfig): string {
       continue;
     }
     if (entry.kind === 'satisfied') {
-      lines.push(`${lane.padEnd(10)} evidence  ${entry.evidence.join(', ')}`);
+      const label = report.satisfied.includes(lane) ? 'evidence' : 'stale';
+      lines.push(`${lane.padEnd(10)} ${label.padEnd(9)} ${entry.evidence.join(', ')}`);
       continue;
     }
     lines.push(`${lane.padEnd(10)} ${entry.kind.padEnd(9)} ${entry.reason}`);
   }
   lines.push('');
   lines.push(
-    `${report.satisfied.length} with evidence · ${report.waived.length} waived · ${report.debt.length} as debt · ${report.missing.length} missing`,
+    `${report.satisfied.length} with evidence · ${report.stale.length} stale · ${report.waived.length} waived · ${report.debt.length} as debt · ${report.missing.length} missing`,
   );
   for (const violation of report.violations) lines.push(`fail: ${violation.message}`);
   return lines.join('\n');

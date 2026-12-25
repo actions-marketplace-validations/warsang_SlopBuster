@@ -17,7 +17,7 @@ import { adapterReadiness } from '../gates/adapter.ts';
 import { readUpstreamManifest, verifyUpstreams } from '../core/upstreams.ts';
 import { runExec } from '../core/exec.ts';
 import { evaluatePullRequest } from '../core/mergegate.ts';
-import { ASSURANCE_LANES, evaluateAssurance } from '../core/assurance.ts';
+import { ASSURANCE_LANES, configuredAdapterIds, evaluateAssurance } from '../core/assurance.ts';
 import { sweepTree } from '../core/sweep.ts';
 import type { PullRequestView } from '../core/mergegate.ts';
 import type { CliOptions, Finding, ResolvedConfig, RunResult, UserConfig } from '../core/types.ts';
@@ -316,7 +316,7 @@ export function runAssurance(options: CliOptions): number {
   const report = evaluateAssurance(
     context.root,
     config.assurance,
-    config.adapters.map((adapter) => adapter.id),
+    configuredAdapterIds(config.adapters),
   );
   const width = Math.max(10, ...ASSURANCE_LANES.map((lane) => lane.length));
   process.stdout.write(`${paint.bold('assurance')}  ${ASSURANCE_LANES.length} lanes\n\n`);
@@ -332,12 +332,18 @@ export function runAssurance(options: CliOptions): number {
       continue;
     }
     const adapter = entry.adapter === undefined ? '' : ` via ${entry.adapter}`;
+    if (report.satisfied.includes(lane)) {
+      process.stdout.write(
+        `  ${paint.green('evidence')}  ${lane.padEnd(width)}  ${entry.evidence.join(', ')}${adapter}\n`,
+      );
+      continue;
+    }
     process.stdout.write(
-      `  ${paint.green('evidence')}  ${lane.padEnd(width)}  ${entry.evidence.join(', ')}${adapter}\n`,
+      `  ${paint.red('stale   ')}  ${lane.padEnd(width)}  ${entry.evidence.join(', ')}${adapter} · declared, and not on disk\n`,
     );
   }
   process.stdout.write(
-    `\n${report.satisfied.length} with evidence, ${report.waived.length} waived, ${report.debt.length} as debt, ${report.missing.length} missing\n`,
+    `\n${report.satisfied.length} with evidence, ${report.stale.length} stale, ${report.waived.length} waived, ${report.debt.length} as debt, ${report.missing.length} missing\n`,
   );
   if (report.waived.length > 0) process.stdout.write(`\n${paint.dim(report.drift)}\n`);
   if (report.violations.length === 0) {

@@ -1,11 +1,30 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ASSURANCE_LANES, evaluateAssurance, parseAssuranceLanes } from '../src/core/assurance.ts';
+import {
+  ASSURANCE_LANES,
+  configuredAdapterIds,
+  evaluateAssurance,
+  parseAssuranceLanes,
+} from '../src/core/assurance.ts';
 import { ConfigError } from '../src/core/errors.ts';
 import { runEngine } from '../src/core/engine.ts';
 import { resolveConfig, validateUserConfig } from '../src/core/config.ts';
 import type { AdapterSpec, RunResult } from '../src/core/types.ts';
 import { createRepo, removeRepo } from './helpers.ts';
+
+const STRIKER: AdapterSpec = {
+  id: 'stryker',
+  title: 'mutation score',
+  detect: [],
+  command: 'stryker',
+  args: ['run'],
+  parse: 'exit',
+  weight: 2,
+  blocking: true,
+  enabled: true,
+  timeoutMs: 60_000,
+  tier: 'deep',
+};
 
 const GOOD_REASON =
   'The tool holds no durable state, so there is no lifecycle to model here.';
@@ -89,6 +108,26 @@ test('satisfied evidence that is gone is reported as stale, not passed', () => {
   }
 });
 
+test('a lane whose evidence is gone is stale, never counted as satisfied', () => {
+  const root = createRepo({ 'elsewhere.ts': '' });
+  try {
+    const report = evaluateAssurance(
+      root.replaceAll('\\', '/'),
+      {
+        fuzz: { id: 'fuzz', kind: 'satisfied', evidence: ['test/fuzz.test.ts'], adapter: undefined },
+        mutation: { id: 'mutation', kind: 'satisfied', evidence: ['elsewhere.ts'], adapter: undefined },
+      },
+      [],
+    );
+    assert.deepEqual(report.satisfied, ['mutation'], 'the lane whose file exists is the satisfied one');
+    assert.deepEqual(report.stale, ['fuzz'], 'the lane whose file is gone is stale, not satisfied');
+    assert.equal(report.violations.filter((violation) => violation.kind === 'stale').length, 1);
+    assert.equal(report.missing.length, ASSURANCE_LANES.length - 2);
+  } finally {
+    removeRepo(root);
+  }
+});
+
 test('a lane naming an adapter that is not configured is stale, because nothing would run', () => {
   const root = createRepo({ 'a.ts': '' });
   try {
@@ -98,6 +137,26 @@ test('a lane naming an adapter that is not configured is stale, because nothing 
       ['eslint'],
     );
     assert.ok(report.violations.some((violation) => /not configured/.test(violation.message)));
+  } finally {
+    removeRepo(root);
+  }
+});
+
+test('an adapter that is configured but disabled does not satisfy a lane, because it runs nothing', () => {
+  const root = createRepo({ 'test/measured.test.ts': '' });
+  try {
+    const lanes = parseAssuranceLanes({
+      mutation: { evidence: ['test/measured.test.ts'], adapter: 'stryker' },
+    });
+    const enabled = evaluateAssurance(root.replaceAll('\\', '/'), lanes, configuredAdapterIds([
+      { ...STRIKER, enabled: true },
+    ]));
+    assert.deepEqual(enabled.satisfied, ['mutation']);
+    const disabled = evaluateAssurance(root.replaceAll('\\', '/'), lanes, configuredAdapterIds([
+      { ...STRIKER, enabled: false },
+    ]));
+    assert.deepEqual(disabled.stale, ['mutation'], 'a disabled adapter leaves the lane unproven');
+    assert.match(disabled.violations[0]?.message ?? '', /not configured/);
   } finally {
     removeRepo(root);
   }

@@ -1,8 +1,10 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ConfigError } from './errors.ts';
+import type { Machine } from './machine.ts';
 import { CONFIG_FILENAME } from './literals.ts';
 import type {
+  AdapterSpec,
   AssuranceLane,
   AssuranceLaneEntry,
   AssuranceLanes,
@@ -12,6 +14,7 @@ import type {
 export const ASSURANCE_LANES: readonly AssuranceLane[] = [
   'mutation',
   'fuzz',
+  'properties',
   'model',
   'dst',
   'chaos',
@@ -21,11 +24,56 @@ export const ASSURANCE_LANES: readonly AssuranceLane[] = [
 export const LANE_QUESTIONS: Readonly<Record<AssuranceLane, string>> = {
   mutation: 'Would a wrong line make a test fail, or does the suite pass on anything?',
   fuzz: 'What happens to the parser when the input is hostile rather than typical?',
+  properties: 'Does every law this code claims hold on its whole domain, or only on the example someone typed?',
   model: 'Does the durable lifecycle hold its invariant under interleaving, or only in the happy path?',
   dst: 'Does the system still behave when the clock, the scheduler and the network misbehave?',
   chaos: 'What does the system do when a dependency it assumes is present is not?',
   inventory: 'Is every concept the project claims to handle actually covered by something checkable?',
 };
+
+export type LaneState = 'missing' | 'waived' | 'debt' | 'satisfied' | 'stale';
+
+const LANE_STATE_NAMES: Readonly<Record<LaneState, true>> = {
+  missing: true,
+  waived: true,
+  debt: true,
+  satisfied: true,
+  stale: true,
+};
+
+export const LANE_STATES: readonly LaneState[] = Object.keys(LANE_STATE_NAMES) as LaneState[];
+
+export type LaneEvent =
+  | 'evidence-exists'
+  | 'capability-does-not-apply'
+  | 'work-not-done'
+  | 'evidence-vanished'
+  | 'adapter-not-configured'
+  | 'adapter-configured'
+  | 'evidence-restored'
+  | 'work-adopted'
+  | 'work-unblocked';
+
+export const LANE_MACHINE: Machine<LaneState, LaneEvent> = {
+  id: 'assurance',
+  initial: 'missing',
+  states: LANE_STATES,
+  transitions: [
+    { from: 'missing', event: 'evidence-exists', to: 'satisfied' },
+    { from: 'missing', event: 'capability-does-not-apply', to: 'waived' },
+    { from: 'missing', event: 'work-not-done', to: 'debt' },
+    { from: 'satisfied', event: 'evidence-vanished', to: 'stale' },
+    { from: 'satisfied', event: 'adapter-not-configured', to: 'stale' },
+    { from: 'stale', event: 'evidence-restored', to: 'satisfied' },
+    { from: 'stale', event: 'adapter-configured', to: 'satisfied' },
+    { from: 'waived', event: 'work-adopted', to: 'satisfied' },
+    { from: 'debt', event: 'work-unblocked', to: 'satisfied' },
+  ],
+};
+
+export function configuredAdapterIds(adapters: readonly AdapterSpec[]): readonly string[] {
+  return adapters.filter((adapter) => adapter.enabled).map((adapter) => adapter.id);
+}
 
 const MIN_REASON_WORDS = 8;
 
@@ -121,19 +169,27 @@ export interface AssuranceReport {
   readonly waived: readonly AssuranceLane[];
   readonly debt: readonly AssuranceLane[];
   readonly satisfied: readonly AssuranceLane[];
+  readonly stale: readonly AssuranceLane[];
   readonly missing: readonly AssuranceLane[];
   readonly drift: string;
+}
+
+export interface EvaluateAssuranceOptions {
+  readonly exists?: ((path: string) => boolean) | undefined;
 }
 
 export function evaluateAssurance(
   root: string,
   lanes: AssuranceLanes,
   adapterIds: readonly string[],
+  options: EvaluateAssuranceOptions = {},
 ): AssuranceReport {
+  const exists = options.exists ?? ((path: string): boolean => existsSync(join(root, path)));
   const violations: RatchetViolation[] = [];
   const waived: AssuranceLane[] = [];
   const debt: AssuranceLane[] = [];
   const satisfied: AssuranceLane[] = [];
+  const stale: AssuranceLane[] = [];
   const missing: AssuranceLane[] = [];
 
   for (const lane of ASSURANCE_LANES) {
@@ -159,9 +215,10 @@ export function evaluateAssurance(
       debt.push(lane);
       continue;
     }
-    satisfied.push(lane);
+    let whole = true;
     for (const path of entry.evidence) {
-      if (existsSync(join(root, path))) continue;
+      if (exists(path)) continue;
+      whole = false;
       violations.push({
         rule: 'assurance',
         file: path,
@@ -171,6 +228,7 @@ export function evaluateAssurance(
       });
     }
     if (entry.adapter !== undefined && !adapterIds.includes(entry.adapter)) {
+      whole = false;
       violations.push({
         rule: 'assurance',
         file: CONFIG_FILE,
@@ -179,6 +237,8 @@ export function evaluateAssurance(
         message: `the ${lane} lane names the adapter ${entry.adapter}, which is not configured. Nothing would run.`,
       });
     }
+    if (whole) satisfied.push(lane);
+    else stale.push(lane);
   }
-  return { violations, waived, debt, satisfied, missing, drift: WAIVER_DRIFT_NOTE };
+  return { violations, waived, debt, satisfied, stale, missing, drift: WAIVER_DRIFT_NOTE };
 }

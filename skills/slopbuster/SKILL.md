@@ -139,14 +139,14 @@ Before writing code the same loop runs the other way: `egm-review` on the design
 leaves standing, then the plan diagram, which the user validates before any code is written. A diagram they
 reject goes back to the review, and silence is not approval.
 [skills/pipeline-planning](../pipeline-planning/SKILL.md) is the runbook and
-[docs/pipeline.md](../../docs/pipeline.md#the-loop-around-the-thirteen) is the full description.
+[docs/pipeline.md](../../docs/pipeline.md#the-loop-around-the-fourteen) is the full description.
 
 A review run in the same context as the work is not an independent review. If no second context is
 available, say so rather than presenting the pass as fresh eyes.
 
 ## Deep-risk lanes
 
-`slopbuster assurance` lists six lanes, and five of them need a judgement rather than a command. Each
+`slopbuster assurance` lists seven lanes, and six of them need a judgement rather than a command. Each
 lane has its own skill: `skills/assurance/SKILL.md` routes to `assurance-mutation`, `assurance-fuzz`,
 `assurance-model`, `assurance-dst`, `assurance-chaos` and `assurance-inventory`. Read the lane skill
 before touching the lane. Never fill one with a paragraph: a lane is evidence that exists, or a waiver

@@ -1,10 +1,10 @@
 # The pipeline layer
 
 The 24 rules score tidiness. The deep lanes record six risks. Neither tells an agent how to stand the
-machinery up in the first place, which is what this layer is for: thirteen capabilities, each with a
+machinery up in the first place, which is what this layer is for: fourteen capabilities, each with a
 runbook, a declaration, and a check that fails without the artifact.
 
-## The thirteen
+## The fourteen
 
 | Capability | Question | Runbook |
 | --- | --- | --- |
@@ -15,6 +15,7 @@ runbook, a declaration, and a check that fails without the artifact.
 | webui | can every flow the interface offers survive a click by something that did not write it? | `pipeline-webui` |
 | ontology | are the domain concepts written down once? | `pipeline-ontology` |
 | statechart | does a stateful feature have a model? | `pipeline-statechart` |
+| properties | is every law the code states true on its whole domain, or only on one example? | `assurance-properties` |
 | fuzz | does hostile input break the parser? | `assurance-fuzz` |
 | mutation | would a wrong line fail a test? | `assurance-mutation` |
 | dst | does it survive a hostile clock? | `assurance-dst` |
@@ -22,7 +23,7 @@ runbook, a declaration, and a check that fails without the artifact.
 | chaos | what if a dependency vanishes? | `assurance-chaos` |
 | inventory | is every claimed concept checkable? | `assurance-inventory` |
 
-Six of these reuse the lane skills, which now carry a setup track as well as a decision. Seven are new.
+Seven of these reuse the lane skills, which now carry a setup track as well as a decision. Seven are new.
 Every runbook has a TypeScript track and a Python track; a repository picks one per capability.
 
 ## Six states, and only one of them counts
@@ -30,7 +31,7 @@ Every runbook has a TypeScript track and a Python track; a repository picks one 
 | State | Meaning |
 | --- | --- |
 | missing | no entry in config |
-| scaffolded | the artifact exists, and nothing checks it |
+| scaffolded | the artifact exists and no check has run: none is declared, or this pass did not run it |
 | proven | the artifact exists and the `check` command passes |
 | broken | the artifact was declared and is gone, or its check failed |
 | waived | the capability does not apply, with a reason |
@@ -42,12 +43,13 @@ drift from `proven` to `missing` without a run saying so.
 ```mermaid
 stateDiagram-v2
   [*] --> missing
-  missing --> scaffolded: evidence paths exist
+  missing --> scaffolded: evidence declared and present
   missing --> waived: the capability does not apply
   missing --> debt: it applies and the work is not done
   scaffolded --> proven: the check exits 0
-  scaffolded --> broken: the check exits non zero
-  proven --> broken: evidence deleted, or the check fails
+  scaffolded --> broken: the check exits non-zero
+  proven --> scaffolded: a later pass does not run the check
+  proven --> broken: evidence deleted or check fails
   broken --> scaffolded: restore the evidence
   broken --> proven: fix it and re-run
   waived --> scaffolded: the work is adopted after all
@@ -57,6 +59,50 @@ stateDiagram-v2
 A waiver is a factual claim about the code. Debt is for work you have not done. The distinction matters
 because a waiver written for unfinished work is a false sentence in a config file, and the next reader has
 no way to tell it from a true one.
+
+## The machine is checked, not drawn
+
+Those six states are a finite state machine, and the tool owns it in code: `PIPELINE_MACHINE` in
+`src/core/pipeline.ts`, explored by `src/core/machine.ts`. Two checks keep it honest, and both run in the
+pull-request gate rather than the nightly one, because they are unit tests over an enumerated domain.
+
+```bash
+node --test test/formal.test.ts
+```
+
+**Every cell, not every example.** `classifyCapability` reads an entry kind, an evidence existence, a
+declared check, the run flag, the subprocess outcome and the required flag. That is eighteen coherent
+cells, and the suite walks all of them against all fourteen capabilities: a capability is one of the six states,
+`proven` implies the evidence exists and the check ran and passed, a broken capability is an error whether
+or not it is required, and adding `required` never removes a violation.
+
+**Every arrow.** Each arrow in the picture above is a named event applied to the cells it applies to, and
+the set of state changes the classifier really produces is compared with the set the machine declares. An
+arrow that never happens and a change nobody drew both fail.
+
+That comparison disagreed with the machine twice on its first run, which is the argument for it:
+
+- a capability with a declared check reported `scaffolded` in a pass that did not run the check, and the
+  page's picture had no arrow for it;
+- the first version of the machine drew that case as a self-loop on `scaffolded`, and the check rejected it
+  as an arrow no run produces. The code has a real transition: a proven capability that a later fast pass
+  does not re-check goes back to `scaffolded`, because that pass proves nothing.
+
+A capability whose evidence is gone, or whose check fails, is an error even when it is not in `required`:
+the declaration is the claim, and a broken declaration is a false sentence whether or not the project
+promised it. `scaffolded` splits the same way in the gate: with no check declared it fails a required
+capability, and with a check declared it fails only under `--tier deep`, because the fast pass does not run
+checks by definition.
+
+This repository answers both `statechart` and `properties` with that one file, and that is not double
+counting: the machine asks whether the states and arrows the code produces are the ones it draws, and the
+property suite asks whether the laws hold on every cell of the grid. One artifact, two questions, and each
+question fails on its own kind of rot — a dead arrow, or a cell that breaks an invariant.
+
+What this proves and what it does not: the classifier is total over its grid and its arrows are the drawn
+ones. It says nothing about the repository being classified, and it is not a refinement proof of the engine
+around it — the adapter runner, the deep tier and the report renderers stay covered by the tests they
+already have.
 
 ## Declaring a capability
 
@@ -84,7 +130,7 @@ removed proves nothing and is worse than no check, because it will be trusted.
 
 | Command | What it proves |
 | --- | --- |
-| `slopbuster check` | a required capability is declared, and its evidence exists |
+| `slopbuster check` | a required capability is declared, and its evidence exists; a declared capability whose evidence is gone or whose check failed is an error either way |
 | `slopbuster check --tier deep` | the same, and every required check command passes |
 | `slopbuster pipeline` | the same, with every capability listed including the ones nobody claimed |
 | `slopbuster sweep` | what the corpus shares and what each lane can see, so the ontology and the waivers are read against the tree rather than from memory |
@@ -99,19 +145,20 @@ check that gets deleted.
 ```mermaid
 flowchart LR
   P[planning] --> PO[policy] --> T[tooling] --> C[contract]
-  C --> W[webui] --> O[ontology] --> S[statechart] --> F[fuzz] --> M[mutation]
-  M --> D[dst] --> MD[model] --> CH[chaos] --> I[inventory]
+  C --> W[webui] --> O[ontology] --> S[statechart] --> P[properties] --> F[fuzz]
+  F --> M[mutation] --> D[dst] --> MD[model] --> CH[chaos] --> I[inventory]
 ```
 
 Each one assumes the one before it. The walkthrough comes before the glossary, because the flow is where a
-person notices the word nobody has named. The statechart gives the fuzzer its input space; the fuzzer gives
-the mutation score something to measure; the model tells you which invariant is worth two hours of TLC.
+person notices the word nobody has named. The statechart names the states, the properties quantify the
+laws over them, the fuzzer perturbs the boundary behind them, and the mutation score says whether any of it
+would notice a wrong line; the model tells you which invariant is worth two hours of TLC.
 Doing them out of order produces artifacts nobody reads.
 
-## The loop around the thirteen
+## The loop around the fourteen
 
 That ramp says what to build and in which order. It does not say when a change gets reviewed, and a
-checklist of thirteen artifacts can be complete on a change nobody argued about. The loop closes that gap,
+checklist of fourteen artifacts can be complete on a change nobody argued about. The loop closes that gap,
 and it is the same loop the maintainers run by hand:
 
 ```mermaid
@@ -229,7 +276,7 @@ cleanup, so a class rule is retired the first time it is wrong twice. The runboo
 
 ## What this layer cannot do
 
-- **It cannot decide the capabilities.** The tool knows thirteen names and their questions. Whether a
+- **It cannot decide the capabilities.** The tool knows fourteen names and their questions. Whether a
   particular repository has a contract to share is a judgement about that repository.
 - **It cannot tell a good waiver from a lazy one.** It enforces that the sentence exists and is a
   sentence. Review is what separates them.

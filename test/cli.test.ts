@@ -259,3 +259,34 @@ echo '{"number":2,"title":"a change","state":"OPEN","url":"https://example.test/
     removeRepo(bin);
   }
 });
+
+test('the assurance summary counts a lane whose evidence vanished as stale, and names the file', async () => {
+  const root = createRepo({
+    'src/a.ts': 'export const a = 1;\n',
+    'slopbuster.config.json': JSON.stringify({
+      version: 1,
+      assurance: {
+        fuzz: { evidence: ['test/gone.test.ts'] },
+        mutation: { waived: 'The suite is not measured against injected faults in this repository yet.' },
+        properties: { waived: 'No law is stated over a closed domain in this repository at the moment.' },
+        model: { waived: 'The tool holds no durable state, so there is no lifecycle to model here at all.' },
+        dst: { waived: 'One run is a single synchronous pass with no scheduler and no network to explore.' },
+        chaos: { waived: 'No dependency is assumed present at run time, so nothing can vanish under it.' },
+        inventory: { waived: 'Every concept the tool claims is paired with a check in the same module today.' },
+      },
+    }),
+  });
+  try {
+    const run = await assuranceRun(root);
+    assert.equal(run.code, 1, 'a lane whose evidence is gone must still fail the run');
+    assert.match(run.stdout, /stale +fuzz +test\/gone\.test\.ts/);
+    assert.match(run.stdout, /0 with evidence, 1 stale/);
+    assert.match(run.stderr, /test\/gone\.test\.ts/);
+  } finally {
+    removeRepo(root);
+  }
+});
+
+async function assuranceRun(root: string): Promise<{ code: number; stdout: string; stderr: string }> {
+  return run(['assurance', '--no-color', root]);
+}

@@ -76,7 +76,7 @@ test('a lane skill carries a guide, which is where the method lives', () => {
   }
 });
 
-test('the dispatcher routes to all six lanes, so none of them is unreachable', () => {
+test('the dispatcher routes to every lane, so none of them is unreachable', () => {
   const dispatcher = readSkill('assurance');
   for (const lane of ASSURANCE_LANES) {
     assert.match(dispatcher.body, new RegExp(`assurance-${lane}`), `the dispatcher does not route to ${lane}`);
@@ -139,8 +139,8 @@ interface CapabilityTable {
 }
 
 const CAPABILITY_TABLES: readonly CapabilityTable[] = [
-  { file: 'README.md', heading: /^## The thirteen capabilities$/ },
-  { file: 'docs/pipeline.md', heading: /^## The thirteen$/ },
+  { file: 'README.md', heading: /^## The fourteen capabilities$/ },
+  { file: 'docs/pipeline.md', heading: /^## The fourteen$/ },
   { file: 'skills/pipeline/SKILL.md', heading: /^## Which runbook$/ },
 ];
 

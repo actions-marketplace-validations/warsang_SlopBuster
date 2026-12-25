@@ -47,7 +47,7 @@ The protocols are vendored rather than paraphrased, so read them where they are:
 `vendor/ponytail/skills/ponytail-debt/SKILL.md`, and Specular's finding format at
 `vendor/specular/skills/validation-workflow/references/findings-json-format.md`. A review run in the same
 context as the work is not an independent review; say that plainly instead of presenting it as one.
-[docs/pipeline.md](docs/pipeline.md#the-loop-around-the-thirteen) is the full description.
+[docs/pipeline.md](docs/pipeline.md#the-loop-around-the-fourteen) is the full description.
 
 ## Walk the flow you built, and record it
 
@@ -114,8 +114,8 @@ runbook is `skills/pipeline-bugclass/SKILL.md`.
 node bin/slopbuster.ts assurance
 ```
 
-Six lanes — mutation, fuzz, model, dst, chaos, inventory — each needs evidence that still exists, or a
-waiver of at least one real sentence. Never widen a waiver to close a lane: if the risk applies and you
+Seven lanes — mutation, fuzz, properties, model, dst, chaos, inventory — each needs evidence that still
+exists, or a waiver of at least one real sentence. Never widen a waiver to close a lane: if the risk applies and you
 cannot do the work, the honest output is a red line. Deep checks run with `--tier deep`, never in the
 pull-request gate, because a check too slow to run is a check that gets deleted.
 

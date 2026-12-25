@@ -10,6 +10,7 @@ import type {
   PipelineStatus,
   RatchetViolation,
 } from './types.ts';
+import type { Machine } from './machine.ts';
 
 export const PIPELINE_CAPABILITIES: readonly PipelineCapability[] = [
   'planning',
@@ -19,6 +20,7 @@ export const PIPELINE_CAPABILITIES: readonly PipelineCapability[] = [
   'webui',
   'ontology',
   'statechart',
+  'properties',
   'fuzz',
   'mutation',
   'dst',
@@ -35,6 +37,7 @@ export const CAPABILITY_QUESTIONS: Readonly<Record<PipelineCapability, string>> 
   webui: 'Can every flow the interface offers survive a click by something that did not write it, and does a change show the flow it added working?',
   ontology: 'Are the domain concepts written down once, and checked against the code that claims them?',
   statechart: 'Does a stateful feature have a model, and do the tests walk the model rather than the code?',
+  properties: 'Does every law this code claims hold on the whole domain, or only on the example someone typed?',
   model: 'Does the durable lifecycle hold its invariant under every interleaving, or only the happy path?',
   fuzz: 'What happens to the parser when the input is hostile rather than typical?',
   mutation: 'Would a wrong line make a test fail, or does the suite pass on anything?',
@@ -51,12 +54,57 @@ export const CAPABILITY_ARTIFACTS: Readonly<Record<PipelineCapability, string>> 
   webui: 'a browser suite over the flows, a recording harness, and the flows each change drove',
   ontology: 'a glossary file and the invariant rules that read it',
   statechart: 'a machine definition and the generated or hand-written transition tests',
+  properties: 'a property suite over the pure core, the domain it quantifies written down, and a run of it in the gate',
   model: 'a model file, a bounded search that finished, and a check that the code still follows it',
   fuzz: 'a property test file and a fuzz target over the parser boundary',
   mutation: 'a mutation config with a floor, and the score it reports',
   dst: 'a simulation harness that owns the clock, the scheduler and the network',
   chaos: 'a fault-injection suite that removes each dependency and asserts behaviour',
   inventory: 'the ledger pairing each concept with the check that covers it',
+};
+
+const STATUS_NAMES: Readonly<Record<PipelineStatus, true>> = {
+  missing: true,
+  scaffolded: true,
+  proven: true,
+  broken: true,
+  debt: true,
+  waived: true,
+};
+
+export const PIPELINE_STATES: readonly PipelineStatus[] = Object.keys(STATUS_NAMES) as PipelineStatus[];
+
+export type PipelineEvent =
+  | 'evidence-exists'
+  | 'capability-does-not-apply'
+  | 'work-not-done'
+  | 'check-passes'
+  | 'check-fails'
+  | 'check-not-run'
+  | 'evidence-vanished'
+  | 'evidence-restored'
+  | 'check-repaired'
+  | 'work-adopted'
+  | 'work-unblocked';
+
+export const PIPELINE_MACHINE: Machine<PipelineStatus, PipelineEvent> = {
+  id: 'pipeline',
+  initial: 'missing',
+  states: PIPELINE_STATES,
+  transitions: [
+    { from: 'missing', event: 'evidence-exists', to: 'scaffolded' },
+    { from: 'missing', event: 'capability-does-not-apply', to: 'waived' },
+    { from: 'missing', event: 'work-not-done', to: 'debt' },
+    { from: 'scaffolded', event: 'check-passes', to: 'proven' },
+    { from: 'scaffolded', event: 'check-fails', to: 'broken' },
+    { from: 'proven', event: 'check-not-run', to: 'scaffolded' },
+    { from: 'proven', event: 'evidence-vanished', to: 'broken' },
+    { from: 'proven', event: 'check-fails', to: 'broken' },
+    { from: 'broken', event: 'evidence-restored', to: 'scaffolded' },
+    { from: 'broken', event: 'check-repaired', to: 'proven' },
+    { from: 'waived', event: 'work-adopted', to: 'scaffolded' },
+    { from: 'debt', event: 'work-unblocked', to: 'scaffolded' },
+  ],
 };
 
 const MIN_REASON_WORDS = 8;
@@ -178,6 +226,7 @@ function defaultExec(command: readonly string[], root: string): { readonly ok: b
 export interface EvaluatePipelineOptions {
   readonly runChecks: boolean;
   readonly exec?: PipelineExec | undefined;
+  readonly exists?: ((path: string) => boolean) | undefined;
 }
 
 interface ClassifyInput {
@@ -187,6 +236,7 @@ interface ClassifyInput {
   readonly required: ReadonlySet<PipelineCapability>;
   readonly runChecks: boolean;
   readonly exec: PipelineExec;
+  readonly exists: (path: string) => boolean;
 }
 
 interface Classified {
@@ -207,7 +257,7 @@ function requiredButEmpty(id: PipelineCapability, reason: string): RatchetViolat
 }
 
 function classifyCapability(input: ClassifyInput): Classified {
-  const { id, root, entry, required, runChecks, exec } = input;
+  const { id, root, entry, required, runChecks, exec, exists } = input;
   const row = (status: PipelineStatus, detail: string): PipelineRow => ({ id, status, detail });
 
   if (entry === undefined) {
@@ -227,7 +277,7 @@ function classifyCapability(input: ClassifyInput): Classified {
       : null;
     return { row: row('debt', entry.reason), violation };
   }
-  const missing = entry.evidence.filter((path) => !existsSync(join(root, path)));
+  const missing = entry.evidence.filter((path) => !exists(path));
   if (missing.length > 0) {
     const gone = missing.join(', ');
     return {
@@ -274,6 +324,7 @@ export function evaluatePipeline(
   options: EvaluatePipelineOptions,
 ): PipelineReport {
   const exec = options.exec ?? defaultExec;
+  const exists = options.exists ?? ((path: string): boolean => existsSync(join(root, path)));
   const required = new Set(config.required);
   const rows: PipelineRow[] = [];
   const violations: RatchetViolation[] = [];
@@ -286,6 +337,7 @@ export function evaluatePipeline(
       required,
       runChecks: options.runChecks,
       exec,
+      exists,
     });
     rows.push(classified.row);
     if (classified.violation !== null) violations.push(classified.violation);
