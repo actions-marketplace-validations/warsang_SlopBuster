@@ -8,7 +8,7 @@ when you delete the logic.
 
 SlopBuster scores a repository for AI-written slop, fails a change that lowers the score, and hands an
 agent a runbook for each risk the project carries. It works in two layers. The cheap one is 24 rules and
-15 presets over the code in front of you. The other is thirteen capabilities, each a risk that needs proof,
+15 presets over the code in front of you. The other is fourteen capabilities, each a risk that needs proof,
 each with a runbook that names the artifact and the command that proves it.
 
 Node 22.18 or newer. No dependencies.
@@ -26,7 +26,7 @@ node bin/slopbuster.ts init        # config, CI workflow, agent snippet
 node bin/slopbuster.ts setup       # the declared toolchain, and what is missing
 node bin/slopbuster.ts baseline    # record where the score starts
 node bin/slopbuster.ts check       # the rules and the adapters
-node bin/slopbuster.ts pipeline    # the thirteen capabilities, and their state
+node bin/slopbuster.ts pipeline    # the fourteen capabilities, and their state
 ```
 
 Installed from npm (`npm i -D slopbuster`), the same names run as `npx slopbuster init`, `npx slopbuster
@@ -63,8 +63,8 @@ flowchart LR
 | `slopbuster check` | the score, the findings, and the **Not checked** list |
 | `slopbuster score` | the number alone, machine readable |
 | `slopbuster doctor` | which tools are ready, marker or skipped |
-| `slopbuster pipeline` | thirteen capabilities, each with its state |
-| `slopbuster assurance` | six deep lanes, each answered or waived |
+| `slopbuster pipeline` | fourteen capabilities, each with its state |
+| `slopbuster assurance` | seven deep lanes, each answered or waived |
 | `slopbuster merge-gate` | the pull request's checks, as they reported |
 | `slopbuster explain SB301` | why a rule fired, and how to fix it |
 | `slopbuster sweep` | shared values, unit-bearing names, lane signals |
@@ -116,7 +116,7 @@ actionlint, desloppify and Specular. It runs one only when it detects the tool. 
 report file instead of running a command, which is how a tool too heavy for a push still counts. Parse
 modes and the shape of an entry are in [docs/gates.md](docs/gates.md).
 
-## The thirteen capabilities
+## The fourteen capabilities
 
 Each capability settles one question, and a runbook says how to answer it in your language.
 
@@ -129,6 +129,7 @@ Each capability settles one question, and a runbook says how to answer it in you
 | webui | can every flow the interface offers survive a click by something that did not write it? | a browser suite per flow, a recorder, and the flows each change drove |
 | ontology | are the domain concepts written down once? | a glossary, branded types, and invariant rules |
 | statechart | does a stateful feature have a model? | a machine definition, and tests that walk it |
+| properties | is every law the code states true on its whole domain? | a property suite, the domain it quantifies, and a check in the gate |
 | fuzz | what happens on hostile input? | a property suite, and a target over the parser |
 | mutation | would a wrong line fail a test? | a mutation score above a floor |
 | dst | does the system survive a hostile clock? | a harness that owns the clock, the scheduler and the network |
@@ -136,16 +137,16 @@ Each capability settles one question, and a runbook says how to answer it in you
 | chaos | what does it do when a dependency vanishes? | a fault-injection suite that removes each one |
 | inventory | is every claimed concept checkable? | the ledger pairing each concept with its check |
 
-Six of them are the deep-risk lanes: mutation, fuzz, model, dst, chaos and inventory. They answer risks the
-code already carries. The other seven arrive earlier, while whole families of defect can still stay out of
+Seven of them are the deep-risk lanes: mutation, fuzz, properties, model, dst, chaos and inventory. They
+answer risks the code already carries. The other seven arrive earlier, while whole families of defect can still stay out of
 the code.
 
-A change meets all thirteen between two reviews: one of the design, one of what was built. Every flow the
+A change meets all fourteen between two reviews: one of the design, one of what was built. Every flow the
 change adds is then walked in a real browser and recorded once, next to the built diagram. The order, the
-loop and its diagrams are in [docs/pipeline.md](docs/pipeline.md#the-loop-around-the-thirteen).
+loop and its diagrams are in [docs/pipeline.md](docs/pipeline.md#the-loop-around-the-fourteen).
 
 Every capability has a runbook under `skills/`, and [skills/pipeline/SKILL.md](skills/pipeline/SKILL.md)
-routes to all thirteen. An agent that installs one skill gets the map. An agent that installs all of them can
+routes to all fourteen. An agent that installs one skill gets the map. An agent that installs all of them can
 take a repository from nothing to a pipeline that proves itself.
 
 ## What proves a capability
@@ -193,14 +194,14 @@ too slow to run is a check that gets deleted.
 the same word already means something else:
 
 ```text
-sweep  52 code file(s) · 155 ontology candidate(s) · 6 lanes
+sweep  53 code file(s) · 165 ontology candidate(s) · 7 lanes
 
 literals  a value written in two files with no invariant owning it
   'zero-tolerance'    7 file(s)  src/core/score.ts:21, src/core/types.ts:23
 names  a word that carries a unit or a closed set, used in two files
   timeoutMs          9 file(s)  src/cli/commands.ts:406, src/cli/scaffold.ts:23
 lanes  the signal each risk lane can see in the tree
-  dst        waived      2 file(s)  src/core/engine.ts:196, src/core/exec.ts:73
+  dst        waived      2 file(s)  src/core/engine.ts:198, src/core/exec.ts:73
 ```
 
 The sample is abridged, and a snapshot: counts and line numbers move with the tree, so run it for your own.
@@ -221,7 +222,7 @@ cp -r /path/to/SlopBuster/skills/pipeline-contract .claude/skills/   # one runbo
 
 | Skill | When an agent reads it |
 | --- | --- |
-| `skills/pipeline/` | before touching a project's quality setup: the thirteen, their order, the states |
+| `skills/pipeline/` | before touching a project's quality setup: the fourteen, their order, the states |
 | `skills/pipeline-*` | one capability at a time, from plan to a check command that passes |
 | `skills/assurance/` | a deep lane is claimed and the evidence needs checking |
 | `skills/pipeline-bugclass/` | a check or an incident found one bug, and the rest of the class is out there |
@@ -236,7 +237,7 @@ server already pointed here.
 
 | Tool | Answers |
 | --- | --- |
-| `slop_pipeline` | which of the thirteen are proven, scaffolded, missing or carried as debt |
+| `slop_pipeline` | which of the fourteen are proven, scaffolded, missing or carried as debt |
 | `slop_check` | the full run: verdict, score, findings grouped by rule with the fix for each |
 | `slop_score` | one line with the score and the verdict, built-in rules only |
 | `slop_rules` | every rule with its class, weight and severity |
@@ -266,7 +267,7 @@ About 15% was noise, concentrated in three rules for structural reasons. None of
 "hardcoded secret" was a fallback that throws outside development, and the "leaked" credentials were a
 scanner's own expected-output fixtures.
 
-That result is the argument for the thirteen capabilities. Rules describe the shape of code, and code can
+That result is the argument for the fourteen capabilities. Rules describe the shape of code, and code can
 have the wrong shape and still work. The empty catch beside the audit-log write becomes convincing when a
 chaos run removes the audit service and shows what the caller receives.
 
@@ -319,7 +320,7 @@ licences.
 
 | Page | What it answers |
 | --- | --- |
-| [Pipeline](docs/pipeline.md) | the thirteen capabilities, the six states, and the order to adopt them |
+| [Pipeline](docs/pipeline.md) | the fourteen capabilities, the six states, and the order to adopt them |
 | [Deep assurance](docs/assurance.md) | the six risk lanes and what each needs from an agent |
 | [The sweep](docs/sweep.md) | the corpus-wide candidates, the lane signals, and when each runs |
 | [Rules](docs/rules.md) | every rule, its reason, its options, and what is not checked |

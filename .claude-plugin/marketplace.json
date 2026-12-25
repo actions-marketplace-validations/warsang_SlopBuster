@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "slopbuster",
-  "description": "Slop score CI: a ratcheted quality gate for codebases that take AI-generated pull requests, with the twelve capability runbooks and an MCP server.",
+  "description": "Slop score CI: a ratcheted quality gate for codebases that take AI-generated pull requests, with the fourteen capability runbooks and an MCP server.",
   "owner": {
     "name": "warsang"
   },

@@ -61,7 +61,7 @@ The answer to a row is one of three, and all three are answers:
 
 ### Lane signals
 
-The six risk lanes, each paired with its state in `slopbuster.config.json` and the signals the tree
+The seven risk lanes, each paired with its state in `slopbuster.config.json` and the signals the tree
 actually contains:
 
 | Lane | What it counts |
@@ -69,6 +69,7 @@ actually contains:
 | `dst` | clock reads, timers and entropy: `Date.now`, `new Date`, `performance.now`, `Math.random`, `setTimeout`, `setInterval`, `hrtime` |
 | `fuzz` | parse boundaries: `JSON.parse`, `new RegExp`, `split`, and files named for a parser, lexer, codec or serializer |
 | `mutation` | branches and boolean operators, which is the surface a wrong line hides in |
+| `properties` | closed-set dispatch — `switch`, `Record<`, `.includes(`, `Object.keys(` — which is where a law can be quantified and where a case is easy to forget |
 | `model` | durable writes, renames, transactions, locks, retries and queues |
 | `chaos` | subprocesses, servers, fetches and environment reads |
 | `inventory` | registries, `as const` maps, `Record` types and enums |
@@ -79,18 +80,21 @@ stopped being true:
 
 ```text
 lanes  the signal each risk lane can see in the tree
-  mutation   debt       45 file(s)  src/cli/commands.ts:44, src/cli/main.ts:41
-  fuzz       evidence   23 file(s)  src/cli/commands.ts:421, src/cli/parse.ts:1
-  model      waived      1 file(s)  src/cli/commands.ts:90
-      1 file(s) still carry this signal, so re-read the waiver against them: if the risk applies,
+  mutation   debt       46 file(s)  src/cli/commands.ts:44, src/cli/main.ts:41
+      46 file(s) carry this signal, which is the work the debt names: check the debt sentence still
+      describes it.
+  fuzz       evidence   23 file(s)  src/cli/commands.ts:442, src/cli/parse.ts:1
+  properties evidence   22 file(s)  src/cli/commands.ts:130, src/cli/parse.ts:106
+  model      evidence    2 file(s)  src/cli/commands.ts:90, src/core/machine.ts:51
+  dst        waived      2 file(s)  src/core/engine.ts:198, src/core/exec.ts:73
+      2 file(s) still carry this signal, so re-read the waiver against them: if the risk applies,
       the waiver owes evidence or debt instead.
-  dst        waived      2 file(s)  src/core/engine.ts:196, src/core/exec.ts:73
   chaos      evidence    1 file(s)  src/core/exec.ts:12
-  inventory  evidence   18 file(s)  src/core/assurance.ts:21, src/core/baseline.ts:41
+  inventory  evidence   18 file(s)  src/core/assurance.ts:23, src/core/baseline.ts:41
 ```
 
-Also from the same run, with two mid-list lanes elided. Same caveat: the tree has moved since, and the
-numbers with it.
+Also from the same run, untruncated this time because every lane carries a signal worth reading. Same
+caveat: the tree has moved since, and the numbers with it.
 
 Signals are not evidence of a bug. `setTimeout` in a file that formats a log line does not mean the
 scheduler needs a simulation. They are a prompt to re-read a claim about the code, and the claim is

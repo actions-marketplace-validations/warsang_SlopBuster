@@ -2,12 +2,12 @@
 name: assurance
 description: >-
   Route the deep-risk lanes. Use when `slopbuster assurance` reports a missing or waived lane, when the
-  user asks about mutation, fuzz, model, dst, chaos or inventory coverage, when new code grows the surface
+  user asks about mutation, fuzz, properties, model, dst, chaos or inventory coverage, when new code grows the surface
   a lane covers, or when someone asks whether the gate proves the system is right rather than tidy.
 license: MIT
 ---
 
-The fast gate scores tidiness. It cannot tell you the system is right. Six lanes cover the rest, and
+The fast gate scores tidiness. It cannot tell you the system is right. Seven lanes cover the rest, and
 every one of them is either satisfied by evidence that still exists or waived with a reason someone can
 argue with.
 
@@ -26,6 +26,7 @@ Never fill a lane yourself. Your job is to route it, and to make sure the decisi
 | --- | --- | --- |
 | `mutation` | `assurance-mutation` | Would a wrong line make a test fail? |
 | `fuzz` | `assurance-fuzz` | What happens to the parser on hostile input? |
+| `properties` | `assurance-properties` | Is the law the code states true on its whole domain, or on one example? |
 | `model` | `assurance-model` | Does the durable lifecycle hold under interleaving? |
 | `dst` | `assurance-dst` | Does it behave when the clock and scheduler misbehave? |
 | `chaos` | `assurance-chaos` | What happens when a dependency vanishes? |
@@ -38,8 +39,8 @@ Each lane is one decision with three possible answers, and the config keeps them
 - **waived** — the risk does not apply here. A waiver is a factual claim about the code.
 
 Debt exists because a waiver is the wrong container for unfinished work: writing "adopting Stryker would
-satisfy this" as a waiver claims the risk does not apply, which is false. Two are mostly mechanical and
-four are not, but all six need a decision, so all six have a skill.
+satisfy this" as a waiver claims the risk does not apply, which is false. Three are mostly mechanical and
+four are not, but all seven need a decision, so all seven have a skill.
 
 ## Coverage review: at set-up, and on every change
 
@@ -52,14 +53,17 @@ slopbuster sweep
 ```
 
 The lanes section pairs each lane's state with the signals the tree actually contains, and says so when a
-waived lane still has them:
+waived or debt lane still has them. In this snippet a `waived` row is marked on the lane that has it, and
+the debt row is marked on the lane whose work it names:
 
 ```text
 lanes  the signal each risk lane can see in the tree
-  mutation   debt       45 file(s)  src/cli/commands.ts:44, src/cli/main.ts:41
-  fuzz       evidence   23 file(s)  src/cli/commands.ts:421, src/cli/parse.ts:1
-  model      waived      1 file(s)  src/cli/commands.ts:90
-     1 file(s) still carry this signal, so re-read the waiver against them: if the risk applies, the
+  mutation   debt       46 file(s)  src/cli/commands.ts:44, src/cli/main.ts:41
+  fuzz       evidence   23 file(s)  src/cli/commands.ts:442, src/cli/parse.ts:1
+  properties evidence   22 file(s)  src/cli/commands.ts:130, src/cli/parse.ts:106
+  model      evidence    2 file(s)  src/cli/commands.ts:90, src/core/machine.ts:51
+  dst        waived      2 file(s)  src/core/engine.ts:198, src/core/exec.ts:73
+     2 file(s) still carry this signal, so re-read the waiver against them: if the risk applies, the
      waiver owes evidence or debt instead.
 ```
 
@@ -69,6 +73,7 @@ What the sweep counts, and therefore what a row means:
 | --- | --- | --- |
 | `dst` | clock reads, timers, entropy (`Date.now`, `setTimeout`, `Math.random`), `hrtime` | new scheduling, retry or expiry logic: the waiver may no longer be true |
 | `fuzz` | parse boundaries (`JSON.parse`, `new RegExp`, `split`), files named for a parser or codec | a new input format, or a new field the parser trusts |
+| `properties` | closed-set dispatch (`switch`, `Record<`, `.includes(`), `Object.keys` over a registry | a new law, a new bucket, or a domain the existing enumeration does not reach |
 | `mutation` | branches and boolean operators, and the modules they sit in | a new module with logic, and no floor that covers it |
 | `model` | durable writes, renames, transactions, locks, retries, queues | a new durable step, or a second writer: the lifecycle widened |
 | `chaos` | subprocesses, servers, fetches, environment reads | a new dependency the code assumes is present |
@@ -122,7 +127,7 @@ context is available, say so instead of calling it a review.
    acceptance test in each lane is "the suite or the checker goes red", not "the file is gone".
 2. **Never widen a waiver to close a lane.** A waiver says the risk does not apply here. If it does apply
    and the work is not done, the honest output is a red line, not a sentence.
-3. **Report the lane you did not do.** All six appear in every run, including the waivers written months
+3. **Report the lane you did not do.** All seven appear in every run, including the waivers written months
    ago that may no longer be true.
 4. **Deep work never blocks a merge.** It runs on a schedule. A check too slow to run is a check that
    gets deleted.

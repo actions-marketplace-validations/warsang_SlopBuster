@@ -154,6 +154,10 @@ const LANE_PROBES: Readonly<Record<AssuranceLane, LaneProbe>> = {
     text: [/\bJSON\.parse\s*\(/, /\bnew RegExp\s*\(/, /\bsplit\s*\(/],
     path: /(parse|parser|lexer|tokeni[sz]|decode|encode|serial)/i,
   },
+  properties: {
+    text: [/\bswitch\s*\(/, /\bRecord</, /\.includes\s*\(/, /\bObject\.keys\s*\(/],
+    path: null,
+  },
   model: {
     text: [/\brenameSync\s*\(/, /\bwriteFileSync\s*\(/, /\btransaction\b/, /\blockFile\b/, /\bretry\b/, /\bqueue\b/],
     path: null,

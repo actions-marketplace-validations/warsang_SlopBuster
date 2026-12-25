@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { ASSURANCE_LANES } from '../src/core/assurance.ts';
 import { sweepTree } from '../src/core/sweep.ts';
 import type { SweepReport } from '../src/core/sweep.ts';
 import { resolveConfig, validateUserConfig } from '../src/core/config.ts';
@@ -151,7 +152,7 @@ test('a lane with no entry is missing, and its signal note says so', () => {
 
 test('every lane is reported whether or not it has a signal', () => {
   const report = sweepOfFiles({ 'src/a.ts': 'export const a = 1;\n' });
-  assert.equal(report.lanes.length, 6);
+  assert.equal(report.lanes.length, ASSURANCE_LANES.length);
   assert.equal(report.scanned, 1);
 });
 
@@ -176,7 +177,7 @@ test('the json format carries every candidate, not only the printed ones', async
     const parsed = JSON.parse(run.stdout) as SweepReport;
     assert.equal(parsed.scanned, 2);
     assert.ok(parsed.candidates.some((candidate) => candidate.value === 'draft'));
-    assert.equal(parsed.lanes.length, 6);
+    assert.equal(parsed.lanes.length, ASSURANCE_LANES.length);
   } finally {
     removeRepo(root);
   }
